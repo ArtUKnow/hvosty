@@ -70,11 +70,12 @@ let data,
 let tab = "home",
   filter = "todo",
   day = key(),
+  weekView = false,
   timer,
   currentMeme,
   actor;
 const tabs = {
-  home: ["House", "Сегодня"],
+  home: ["House", "Главная"],
   tasks: ["ListTodo", "Задачи"],
   plan: ["CalendarDays", "Пары"],
   stats: ["ChartNoAxesColumn", "Итоги"],
@@ -181,42 +182,6 @@ function header() {
         "</button>") +
     "</div></div>";
 }
-function banner() {
-  const t = pending()[0],
-    late = t && mins(t) < 0,
-    urgent = t && mins(t) <= 15,
-    won = !t && finished().length;
-  const pic = t
-    ? urgent || t.moves > 1
-      ? "panic"
-      : finished().length === 6 && data.tasks.length === 7
-        ? "six"
-        : "nerd"
-    : won
-      ? "cool"
-      : "six";
-  const title = !t
-    ? won
-      ? "Всё сдано.<br>Идём спать!"
-      : "Где мои<br>задачи?"
-    : late
-      ? "Дедлайн<br>уже был?!"
-      : urgent
-        ? "ААА!<br>Успеваем?"
-        : t.moves > 1
-          ? "Опять<br>на завтра?"
-          : pic === "six"
-            ? "Сикс<br>севен!"
-            : t.date === key()
-              ? "Так это<br>на сегодня?!"
-              : t.date === shift(1)
-                ? "Время есть.<br>Целая ночь!"
-                : "Успеем.<br>Наверное.";
-  return `<section class="banner"><div class="lead"><div class="eyebrow">${icon(t ? "AlarmClock" : "PawPrint", 17)}${t ? (late ? "Срок прошёл · " : "Дедлайн · ") + when(t.date).toLowerCase() + " в " + t.time : "Свободный день"}</div><h1>${title}</h1><p>${t ? '<span class="hero-task">' + esc(t.title) + "</span>" + '<span class="dot"> · </span><span class="subj">' + esc(t.subject) + "</span>" : won ? "Хвостов нет. Даже странно." : "Запишем, пока помним."}</p>
- <div class="lead-actions"><button class="primary white" data-a="${t ? "detail:" + t.id : "add"}">${t ? 'Открыть<span class="task-word"> задачу</span>' : "Новая задача"}${icon(t ? "ArrowUpRight" : "Plus", 18)}</button>${t ? btn("done:" + t.id, "Check", "Отметить сданной — " + t.title, "tick lead-done") : ""}</div></div>
- <button class="pet" data-a="pet:${pic}" aria-label="Погладить Кекса"><img src="${images[pic]}" alt=""></button>
- <svg class="scribble" viewBox="0 0 360 290" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path stroke="#ffed6a" d="M36 60 17 42m39 8-7-28m26 20 4-16"/><path d="m313 119 9 10 16-2-9 13 4 14-14-6-12 9 2-17-12-9 15-1Z" stroke="#fff270"/><path d="M18 224q-19-25 2-34t0 14q-11 0-5-26l7-21m-13 9 13-9 6 14" stroke-width="3"/><path d="M308 41q5-16 16-11t-3 17q-7 3-6 10m-3 11 1 1"/></svg></section>`;
-}
 function sy(s) {
   const pos = subjects.indexOf(s);
   const i =
@@ -234,55 +199,81 @@ const newTaskButton =
   '<button class="primary new-task" data-a="add">' +
   icon("Plus", 20) +
   "Новая задача</button>";
-function list(home = false) {
-  const l = home
-    ? pending()
-    : filter === "done"
+function homeTasks() {
+  const tasks = pending();
+  // Keep the next upcoming deadline visible even if there is a backlog.
+  const next = tasks.find((t) => mins(t) >= 0);
+  return next ? [next, ...tasks.filter((t) => t !== next)] : tasks;
+}
+function taskRows() {
+  const tasks = homeTasks();
+  const content = tasks.length
+    ? tasks.slice(0, 4).map(row).join("")
+    : '<div class="tasks-clear">' +
+      icon("CheckCheck", 22) +
+      "Все задачи сданы</div>";
+  return `<div class="task-rows">${content}
+    ${tasks.length > 4 ? '<button class="link more-tasks" data-a="nav:tasks">Все задачи (' + tasks.length + ") " + icon("ChevronRight", 16) + "</button>" : ""}
+    </div>`;
+}
+function taskHint() {
+  return `<div class="task-hint">
+      <div>
+        <strong>Что задали?</strong>
+        <p>Запиши задание, пока помнишь детали.</p>
+      </div>
+      <div class="start-cat" aria-hidden="true">
+        <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3">
+          <path d="M27 21l-5-14M19 27L6 18M15 35 5 34"/>
+        </svg>
+        <img src="${images.nerd}" alt="">
+      </div>
+    </div>`;
+}
+function taskPanel() {
+  return `<section class="card start-tasks ${data.tasks.length ? "active-tasks" : ""}">
+    <h2>${navDrawing("tasks")}Задачи</h2>
+    ${data.tasks.length ? taskRows() : taskHint()}
+    ${newTaskButton}
+  </section>`;
+}
+function list() {
+  const items =
+    filter === "done"
       ? finished()
       : filter === "late"
         ? pending().filter((t) => mins(t) < 0)
         : pending();
-  // The hero owns the first task, including its completion control.
-  const items = home ? l.slice(1, 4) : l;
-  if (home && !l.length) return "";
-  if (home && !items.length)
-    return '<div class="only-task">' + newTaskButton + "</div>";
   return (
     '<section class="tasks card">' +
     heading(
-      home
-        ? "Ещё задачи"
-        : 'Задачи <span class="count">' + l.length + "</span>",
+      navDrawing("tasks") +
+        'Задачи <span class="count">' +
+        items.length +
+        "</span>",
       newTaskButton,
     ) +
-    (home
-      ? ""
-      : '<div class="filters">' +
-        [
-          ["todo", "В работе"],
-          ["late", "Просрочены"],
-          ["done", "Сданы"],
-        ]
-          .map(
-            ([k, n]) =>
-              '<button class="' +
-              (filter === k ? "selected" : "") +
-              '" aria-pressed="' +
-              (filter === k) +
-              '" data-a="filter:' +
-              k +
-              '">' +
-              n +
-              "</button>",
-          )
-          .join("") +
-        "</div>") +
-    (items.map(row).join("") || emptyTasks(home)) +
-    (home && l.length > 4
-      ? '<small class="more-tasks">Ещё ' +
-        (l.length - 4) +
-        " в разделе «Задачи»</small>"
-      : "") +
+    '<div class="filters">' +
+    [
+      ["todo", "В работе"],
+      ["late", "Просрочены"],
+      ["done", "Сданы"],
+    ]
+      .map(
+        ([k, n]) =>
+          '<button class="' +
+          (filter === k ? "selected" : "") +
+          '" aria-pressed="' +
+          (filter === k) +
+          '" data-a="filter:' +
+          k +
+          '">' +
+          n +
+          "</button>",
+      )
+      .join("") +
+    "</div>" +
+    (items.map(row).join("") || emptyTasks()) +
     "</section>"
   );
 }
@@ -292,38 +283,56 @@ const daily = (k) =>
     .filter((t) => t.date === k)
     .sort((a, b) => a.time.localeCompare(b.time));
 const needsGroup = () => hosted && !account?.group;
-function weekStrip(date, full) {
+function weekStrip(date) {
   const today = key(),
     start = weekStart(date);
   const dates = new Set(data.lessons.map((l) => l.date));
   return (
+    '<div class="week-strip">' +
+    btn("week:-7", "ChevronLeft", "Неделей раньше", "week-arrow") +
     '<div class="days">' +
     ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
       .map((label, i) => {
         const k = shift(i, start);
         const planned = dates.has(k);
         const current = k === today;
-        const selected = full && k === date;
+        const selected = !weekView && k === date;
         const hint = planned
           ? ", есть пары"
           : needsGroup() || account?.warning
             ? ""
             : ", без пар";
         return `<button data-a="day:${k}" aria-label="${fmt(k)}${hint}"
-      ${current ? 'aria-current="date"' : ""} ${full ? 'aria-pressed="' + selected + '"' : ""}
+      ${current ? 'aria-current="date"' : ""} aria-pressed="${selected}"
       class="${current ? "today" : ""} ${selected ? "chosen" : ""} ${planned ? "planned" : ""}">${label}<b>${Number(k.slice(-2))}</b></button>`;
       })
       .join("") +
+    "</div>" +
+    btn("week:7", "ChevronRight", "Неделей позже", "week-arrow") +
     "</div>"
   );
 }
-function calendarTools(date) {
-  const long = fmt(date, { weekday: "long", day: "numeric", month: "long" });
-  const compact = fmt(date, { day: "numeric", month: "short" });
-  return `<div class="month">
-    <button class="jump" data-a="jump" aria-label="Выбрать дату, ${long}">${icon("CalendarDays", 18)}<span>${long}</span><span>${compact}</span></button>
-    <div>${btn("week:-7", "ChevronLeft", "Неделей раньше")}<button class="backday" data-a="today" ${date === key() ? "disabled" : ""}>Сегодня</button>${btn("week:7", "ChevronRight", "Неделей позже")}</div>
-  </div>`;
+function weekLabel(date) {
+  const start = weekStart(date);
+  const label = (k) => k.slice(8) + "." + k.slice(5, 7);
+  return label(start) + " – " + label(shift(6, start));
+}
+function monthLabel(date) {
+  const start = weekStart(date),
+    end = shift(6, start);
+  const split = start.slice(5, 7) !== end.slice(5, 7);
+  const month = (k) => fmt(k, { month: split ? "short" : "long" });
+  const label = split ? month(start) + " – " + month(end) : month(start);
+  return label[0].toUpperCase() + label.slice(1);
+}
+function monthButton(date) {
+  return `<button class="jump" data-a="jump" aria-label="Выбрать дату, неделя ${weekLabel(date)}" title="Выбрать дату">${monthLabel(date)}</button>`;
+}
+function periodSwitch() {
+  return `<div class="period" role="group" aria-label="Период расписания">
+      <button data-a="period:day" aria-pressed="${!weekView}">День</button>
+      <button data-a="period:week" aria-pressed="${weekView}">Неделя</button>
+    </div>`;
 }
 // A short excerpt of the MAI bell schedule, never stored as lessons.
 const maiSlots = [
@@ -334,47 +343,118 @@ const maiSlots = [
 function lessonTime(start, end) {
   return `<span class="time"><b>${esc(start)}</b><span class="time-separator">–</span><small>${esc(end)}</small></span>`;
 }
+const slotHead =
+  '<div class="slot-head"><span>Время</span><span>Предмет</span><span>Ауд.</span></div>';
 function blankAgenda() {
   return `<div class="blank-agenda" aria-hidden="true">
-    <div class="slot-head"><span>Время</span><span>Предмет</span><span>Ауд.</span></div>
+    ${slotHead}
     ${maiSlots.map(([start, end]) => `<div class="slot">${lessonTime(start, end)}<span>—</span><span>—</span></div>`).join("")}
   </div>`;
 }
+// Normalize both the MAI feed and older personal entries without rewriting stored data.
+function lessonKind(type) {
+  return (type || "Занятие")
+    .split(",")
+    .map((value) => {
+      const name = value.trim();
+      if (/^(лк|лекци[яи])$/i.test(name)) return "ЛК";
+      if (
+        /^(пз|семинары?|практика|практическое занятие|практические занятия)$/i.test(
+          name,
+        )
+      )
+        return "ПЗ";
+      if (/^(лр|лабораторная( работа)?|лабораторные( работы)?)$/i.test(name))
+        return "ЛР";
+      return name;
+    })
+    .join(", ");
+}
+function lessonRow(l) {
+  const now = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
+  const live = l.date === key() && l.time <= now && now < l.end;
+  return `<button class="slot lesson ${live ? "live" : ""}" data-a="pair:${l.id}" ${live ? 'aria-current="time"' : ""}>
+    ${lessonTime(l.time, l.end)}
+    <span class="lesson-info">
+      <span class="lesson-name"><b>${esc(l.subject)}</b><span class="lesson-kind">${esc(lessonKind(l.type))}</span></span>
+      ${l.teacher ? `<small>${esc(l.teacher)}</small>` : ""}
+    </span>
+    <span class="room">${esc(l.room)}</span>
+  </button>`;
+}
 function pairList(date) {
-  const lessons = daily(date),
-    now = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
-  return `<div class="pairs">${
-    lessons
-      .map((l) => {
-        const live = date === key() && l.time <= now && now < l.end;
-        return `<button class="lesson ${live ? "live" : ""}" data-a="pair:${l.id}">${lessonTime(l.time, l.end)}<i class="s${Math.max(subjects.indexOf(l.subject), 0)}"></i><span class="lesson-info"><b>${esc(l.subject)}</b><small>${live ? "<strong>Сейчас · </strong>" : ""}${esc(l.type)}</small><span class="room">${esc(l.room)}</span></span>${icon("ChevronRight", 18)}</button>`;
-      })
-      .join("") ||
-    (needsGroup() || account?.warning
+  const lessons = daily(date);
+  const rows = lessons.length ? slotHead + lessons.map(lessonRow).join("") : "";
+  if (weekView) {
+    const label = fmt(date, { weekday: "long", day: "numeric", month: "long" });
+    return `<section class="week-day"><div class="day-heading">
+      <button data-a="day:${date}">${label}${icon("ChevronRight", 16)}</button>
+      ${!lessons.length && !account?.warning ? "<small>Пар нет</small>" : ""}
+    </div>${rows}</section>`;
+  }
+  return (
+    rows ||
+    (account?.warning
       ? ""
       : '<div class="empty">' + icon("Coffee", 26) + "<b>Пар нет</b></div>")
-  }</div>`;
+  );
 }
-function schedule(full = false) {
-  const date = full ? day : key();
+function scheduleDates() {
+  return weekView
+    ? Array.from({ length: 7 }, (_, i) => shift(i, weekStart(day)))
+    : [day];
+}
+function editSchedule() {
+  const personal = scheduleDates()
+    .flatMap(daily)
+    .filter((l) => !l.mai);
+  const group =
+    hosted && account?.group
+      ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}<span>Сменить группу<small>${esc(account.group)}</small></span>${icon("ChevronRight", 18)}</button>`
+      : "";
+  const rows = personal
+    .map(
+      (l) => `<div class="own-lesson">
+    <span><b>${esc(l.subject)}</b><small>${weekView ? fmt(l.date) + " · " : ""}${l.time} · ${esc(lessonKind(l.type))} · ${esc(l.room)}</small></span>
+    ${btn("editpair:" + l.id, "Pencil", "Изменить пару «" + l.subject + "»")}
+    ${btn("droppair:" + l.id, "Trash2", "Удалить пару «" + l.subject + "»")}
+  </div>`,
+    )
+    .join("");
+  show(`<h2>Редактировать расписание</h2><div class="schedule-editor">
+    ${group}
+    <button class="account-row" data-a="newpair">${icon("Plus")}Добавить пару${icon("ChevronRight", 18)}</button>
+    ${rows ? "<h3>Личные пары · " + (weekView ? weekLabel(day) : fmt(day)) + "</h3>" + rows : ""}
+  </div>`);
+}
+function schedule() {
   const blank = !account?.group && !data.lessons.length;
-  const content = blank ? blankAgenda() : pairList(date);
-  const title = full
-    ? calendarTools(date)
-    : heading(
-        navDrawing("plan") + "Расписание",
-        "<small>Сегодня, <span>" + fmt(date) + "</span></small>",
-      );
+  const dates = scheduleDates();
   const action = needsGroup()
     ? `<button class="primary group-link" data-cloud="pick">${icon("GraduationCap", 20)}Выбрать группу</button>`
-    : full || blank
+    : blank
       ? `<button class="primary add-pair" data-a="newpair">${icon("Plus", 18)}Добавить пару</button>`
-      : "";
+      : `<button class="edit-schedule" data-a="edit-schedule">${icon("Pencil", 17)}Редактировать расписание</button>`;
+  const content = blank
+    ? blankAgenda()
+    : `<div class="pairs">${dates.map(pairList).join("")}</div>`;
+  let nearLink = "";
+  if (account?.group && !dates.some((k) => daily(k).length)) {
+    const days = data.lessons
+      .filter((l) => l.mai)
+      .map((l) => l.date)
+      .sort();
+    const near = days.find((k) => k >= day) || days.at(-1);
+    if (near && weekStart(near) !== weekStart(day))
+      nearLink = `<button class="link near" data-a="day:${near}">К занятиям · ${fmt(near)}</button>`;
+  }
   return `<section class="card plan ${blank ? "start-plan" : ""}" aria-label="Расписание">
-    ${title}
-    ${full || blank ? weekStrip(date, full) : ""}
-    ${content}
- ${action}</section>`;
+    ${heading(navDrawing("plan") + "Расписание", monthButton(day) + (blank ? "" : periodSwitch()))}
+    ${account?.warning ? '<small role="alert">' + esc(account.warning) + "</small>" : ""}
+    ${weekStrip(day)}
+    ${content}${nearLink}
+    ${action}
+  </section>`;
 }
 function progress() {
   const done = finished().length,
@@ -393,7 +473,7 @@ function progress() {
         Array.from({ length: n }, (_, i) => paw(i < done, 23)).join("") +
         "</div>"
       : `<svg class="long-trail" aria-hidden="true" viewBox="0 0 202 26" fill="none" stroke-width="7" stroke-linecap="round"><path d="M5 15Q40 3 82 14T197 11" stroke="#d3ddeb"/>${done ? '<path d="M5 15Q40 3 82 14T197 11" stroke="currentColor" pathLength="100" stroke-dasharray="' + (100 * done) / n + ' 100"/>' : ""}</svg>`;
-  return `<section class="progress"><div class="line"><b>Мой прогресс</b></div><div class="numbers">${done} <span>из ${n} сдано</span></div><div class="task-trail" role="progressbar" aria-label="Сдано задач" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${trail}</div><img src="${images.cool}" alt=""></section>`;
+  return `<section class="progress"><div class="line"><b>Мой прогресс</b></div><div class="numbers">${done} <span>из ${n} сдано</span></div><div class="task-trail" role="progressbar" aria-label="Сдано задач" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${trail}</div><button class="progress-cat" data-a="pet:cool" aria-label="Погладить Кекса"><img src="${images.cool}" alt=""></button></section>`;
 }
 function collection() {
   return (
@@ -467,30 +547,11 @@ function statistics() {
     .join("")}</div></section><section class="card report">
 <h2>Итоги недели</h2><img src="${images.tiger}" alt="Тигр делится новостями с собакой в аудитории"><p>${caption}</p><button class="primary" data-a="meme:tiger">Сделать мем ${icon("Share2", 18)}</button></section>`;
 }
-function startTasks() {
-  return `<section class="card start-tasks">
-    <h2>${navDrawing("tasks")}Задачи</h2>
-    <div class="task-hint">
-      <div>
-        <strong>Что задали?</strong>
-        <p>Запиши задание, пока помнишь детали.</p>
-      </div>
-      <div class="start-cat" aria-hidden="true">
-        <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3">
-          <path d="M27 21l-5-14M19 27L6 18M15 35 5 34"/>
-        </svg>
-        <img src="${images.nerd}" alt="">
-      </div>
-    </div>
-    ${newTaskButton}
-  </section>`;
-}
 function homeScreen() {
-  const noPlan = !account?.group && !data.lessons.length;
-  const first = noPlan && !data.tasks.length;
-  return `<div class="grid home-grid ${first ? "first-visit" : ""}">
-      <div class="stack agenda">${schedule()}${data.tasks.length ? progress() : ""}</div>
-      <div class="stack work">${data.tasks.length ? banner() + list(true) : startTasks()}</div>
+  const noSchedule = !account?.group && !data.lessons.length;
+  return `<div class="grid home-grid ${noSchedule ? "first-visit" : "planner"}">
+      <div class="stack agenda">${schedule()}</div>
+      <div class="stack work">${taskPanel()}${data.tasks.length ? syncInvite() + progress() : ""}</div>
     </div>`;
 }
 function render() {
@@ -500,7 +561,7 @@ function render() {
     (storageError
       ? '<p role="alert">Браузер заблокировал сохранение. Изменения действуют до закрытия страницы.</p>'
       : "") +
-    (tab === "home" || tab === "tasks" ? syncInvite() : "") +
+    (tab === "tasks" ? syncInvite() : "") +
     (tab === "home"
       ? homeScreen()
       : tab === "tasks"
@@ -510,11 +571,11 @@ function render() {
           progress() +
           "</aside></div>"
         : tab === "plan"
-          ? '<div class="single">' + schedule(true) + "</div>"
+          ? '<div class="single">' + schedule() + "</div>"
           : tab === "stats"
             ? '<div class="grid">' + statistics() + "</div>"
             : collection());
-  personalize();
+  polishViews();
 }
 // Keep the actual parent nodes so going back preserves the joke, focus and fields.
 let previousPanel = null;
@@ -542,7 +603,7 @@ dialog.addEventListener("close", () => {
 function show(html) {
   $(".toast").classList.remove("visible");
   const source = dialog.open
-    ? dialog.querySelector(".pair-detail,.detail,.settings")
+    ? dialog.querySelector(".pair-detail,.detail,.settings,.schedule-editor")
     : null;
   const content = document.createElement("template");
   content.innerHTML = html;
@@ -560,11 +621,13 @@ function show(html) {
         scroll: dialog.scrollTop,
       }
     : null;
-  const label = source?.matches(".pair-detail")
-    ? "К паре"
-    : source?.matches(".settings")
-      ? "В профиль"
-      : "К задаче";
+  const label = source?.matches(".schedule-editor")
+    ? "К расписанию"
+    : source?.matches(".pair-detail")
+      ? "К паре"
+      : source?.matches(".settings")
+        ? "В профиль"
+        : "К задаче";
   const back =
     previousPanel && !confirm
       ? '<button class="link panel-back" data-a="back">' +
@@ -752,9 +815,16 @@ function form(t, pair = false) {
       "</datalist>" +
       (pair
         ? '<div class="two">' +
-          field("type", "Тип пары", t?.type || "Лекция") +
+          field(
+            "type",
+            "Тип пары",
+            lessonKind(t?.type || "ЛК"),
+            "text",
+            'list="lesson-types"',
+          ) +
+          '<datalist id="lesson-types"><option>ЛК</option><option>ПЗ</option><option>ЛР</option></datalist>' +
           field("room", "Аудитория", t?.room) +
-          "</div>"
+          `</div><label>Преподаватель<input name="teacher" maxlength="160" placeholder="ФИО, если известно" value="${esc(t?.teacher)}"></label>`
         : "") +
       '<div class="two">' +
       field(
@@ -869,11 +939,12 @@ function pairDetail(l) {
          <img src="${images[image]}" alt="">
          <b>${esc(caption)}</b>
        </div>
-       <div class="pair-heading">${sy(l.subject)}<div><small>${esc(l.type)}</small><h2>${esc(l.subject)}</h2></div></div>
+       <div class="pair-heading">${sy(l.subject)}<div><small>${esc(lessonKind(l.type))}</small><h2>${esc(l.subject)}</h2></div></div>
        <p class="deadline">${icon("Clock3", 17)}${fmt(l.date)} · ${l.time} — ${l.end}</p>
+       ${l.teacher ? '<p class="deadline">' + icon("GraduationCap", 17) + esc(l.teacher) + "</p>" : ""}
        <p class="deadline">${icon("MapPin", 17)}${esc(l.room)}</p>
        ${l.mai ? '<div class="from-mai">' + icon("GraduationCap", 17) + " Расписание МАИ · " + esc(account.group) + "</div>" : ""}
-       <div class="actions"><button class="primary homework">${icon("NotebookPen", 18)} Новая задача</button>${l.mai ? "" : btn("editpair:" + l.id, "Pencil", "Изменить пару", "ib pale") + btn("droppair:" + l.id, "Trash2", "Удалить пару", "ib pale")}</div>
+       <div class="actions"><button class="primary homework new-task">${icon("Plus", 20)} Новая задача</button>${l.mai ? "" : btn("editpair:" + l.id, "Pencil", "Изменить пару", "ib pale") + btn("droppair:" + l.id, "Trash2", "Удалить пару", "ib pale")}</div>
        ${first ? '<button class="link later" data-a="meme:peng">Открыт мем «На первую пару»</button>' : ""}
      </div>`,
   );
@@ -901,7 +972,7 @@ dialog.addEventListener("submit", (e) => {
     a = pair ? data.lessons : data.tasks;
   for (const k in o) {
     o[k] = o[k].trim();
-    if (!o[k] && k !== "note") {
+    if (!o[k] && f.elements[k].required) {
       f.querySelector("[role=alert]").textContent =
         "Заполни поле «" + f.elements[k].parentElement.textContent + "»";
       f.elements[k].focus();
@@ -921,19 +992,20 @@ dialog.addEventListener("submit", (e) => {
     selectedSubject = "";
   if (pair) {
     day = o.date;
-    tab = "plan";
+    weekView = false;
+    if (tab !== "home") tab = "plan";
   } else if (!old) {
     if (tab === "plan" || tab === "memes") tab = "tasks";
     filter = "todo";
     selectedSubject = "";
-    if (tab === "home" && !pending().slice(0, 4).includes(a.at(-1)))
+    if (tab === "home" && !homeTasks().slice(0, 4).includes(a.at(-1)))
       tab = "tasks";
   }
   if (hosted && localMode && !pair && !old && !data.syncOffered) {
     data.syncOffered = true;
     showInvite = true;
     change();
-    window.scrollTo(0, 0);
+    $(".active-tasks")?.scrollIntoView({ block: "nearest" });
     return;
   }
   change(
@@ -1001,7 +1073,11 @@ document.addEventListener("click", async (e) => {
     case "nav":
       showInvite = false;
       $(".toast").classList.remove("visible");
-      if (tab === v && el.closest("nav")) {
+      if (v === "home") {
+        day = key();
+        weekView = false;
+      }
+      if (tab === v && v !== "home" && el.closest("nav")) {
         window.scrollTo(0, 0);
         return;
       }
@@ -1009,7 +1085,7 @@ document.addEventListener("click", async (e) => {
       shelfMode = "all";
       selectedSubject = "";
       filter = "todo";
-      if (tab === "home") day = key();
+
       if (tab === "stats") unlock("tiger");
       window.scrollTo(0, 0);
       break;
@@ -1021,18 +1097,22 @@ document.addEventListener("click", async (e) => {
       show(
         '<h2>К какой дате перейти?</h2><form data-cloud="dateJump">' +
           field("date", "Дата", day, "date") +
+          (day !== key() || weekView
+            ? '<button type="button" class="link" data-a="today">Сегодня</button>'
+            : "") +
           '<button class="primary">Показать пары</button></form>',
       );
       return;
     case "today":
+      if (dialog.open) dialog.close();
       day = key();
+      weekView = false;
+      break;
+    case "period":
+      weekView = v === "week";
       break;
     case "day":
-      if (tab === "home") {
-        showInvite = false;
-        tab = "plan";
-        window.scrollTo(0, 0);
-      }
+      weekView = false;
       day = v;
       break;
     case "week":
@@ -1079,6 +1159,9 @@ document.addEventListener("click", async (e) => {
       return;
     case "add":
       form();
+      return;
+    case "edit-schedule":
+      editSchedule();
       return;
     case "newpair":
       form(null, true);
@@ -1188,6 +1271,15 @@ document.addEventListener("click", async (e) => {
       return;
   }
   render();
+  if (["day", "period", "week", "today"].includes(a)) {
+    const control =
+      a === "today"
+        ? $(".days .today")
+        : document.querySelector('[data-a="' + el.dataset.a + '"]');
+    control?.focus({ preventScroll: true });
+    if (el.closest(".day-heading,.near"))
+      $(".plan").scrollIntoView({ block: "start" });
+  }
 });
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) {

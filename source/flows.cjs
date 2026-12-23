@@ -66,6 +66,7 @@ const { chromium } = require("playwright-core"),
     await f("room", "А-123");
     await submit();
     assert((await body()).includes("А-123"));
+    await c("edit-schedule");
     await c("newpair");
     await f("subject", "Тест");
     await f("room", "Кафедра");
@@ -128,13 +129,22 @@ const { chromium } = require("playwright-core"),
         const overflow = await p.evaluate(() =>
           Array.from(
             document.querySelectorAll(
-              "body,main,.task,.banner,h1,h2,.lesson,.days,.actions,.wrap,nav,.card",
+              "body,main,.task,.task-rows,h1,h2,.lesson,.days,.actions,.wrap,nav,.card",
             ),
           )
             .filter((x) => x.scrollWidth > x.clientWidth + 2)
             .map((x) => x.className),
         );
         eq(overflow.length, 0, [w, a, ...overflow].join(" "));
+        if (a === "tasks") {
+          const lines = await p
+            .locator(".tasks h2")
+            .evaluate(
+              (el) =>
+                el.clientHeight / parseFloat(getComputedStyle(el).fontSize),
+            );
+          eq(lines < 1.65, true, "single-line heading at " + w);
+        }
         if (w === 1440 || w === 320) await shot(a + w);
       }
     }

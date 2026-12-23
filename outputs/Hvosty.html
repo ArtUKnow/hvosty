@@ -232,8 +232,6 @@ main {
 .line,
 .tools,
 nav,
-.month,
-.month > div,
 .actions,
 .deadline,
 .filters {
@@ -241,8 +239,7 @@ nav,
   align-items: center;
 }
 .wrap,
-.line,
-.month {
+.line {
   justify-content: space-between;
 }
 .wrap {
@@ -312,7 +309,6 @@ main {
   min-width: 0;
 }
 .card,
-.banner,
 .progress {
   border-radius: 26px;
 }
@@ -322,45 +318,11 @@ main {
   padding: 26px 28px;
   min-width: 0;
 }
-.banner,
 .progress,
 .photo {
   overflow: hidden;
   position: relative;
   isolation: isolate;
-}
-.banner {
-  background-color: #1746ba;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60'%3E%3Cpath d='M9 15q10-9 20 0t20 0M89 14q10 9 20 0t20 0M48 45q10 9 20 0t20 0M128 46q10-9 20 0t20 0M-32 46q10-9 20 0t20 0' fill='none' stroke='white' stroke-opacity='.12' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-size: 160px 60px;
-}
-.banner {
-  color: white;
-  min-height: 296px;
-  display: flex;
-  align-items: center;
-  padding: 30px 34px;
-}
-.lead {
-  position: relative;
-  z-index: 2;
-  width: 60%;
-  pointer-events: none;
-}
-.lead button {
-  pointer-events: auto;
-}
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: #ffdf67;
-  border-radius: 10px;
-  color: #20202a;
-  font-size: 14px;
-  font-weight: 800;
-  padding: 6px 11px;
-  transform: rotate(-2deg);
 }
 h1 {
   font-size: clamp(34px, 3.35vw, 46px);
@@ -368,35 +330,6 @@ h1 {
   line-height: 1.09;
   font-weight: 770;
   letter-spacing: -0.05em;
-}
-.lead p {
-  font-size: 16px;
-  margin-bottom: 24px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pet {
-  position: absolute;
-  bottom: -6%;
-  right: 1.5%;
-  width: 45%;
-  display: block;
-  transform-origin: bottom center;
-}
-.pet img {
-  width: 100%;
-  display: block;
-  filter: drop-shadow(3px 0 white) drop-shadow(-3px 0 white)
-    drop-shadow(0 -3px white);
-}
-.scribble {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  height: 100%;
-  width: 49%;
-  pointer-events: none;
 }
 .primary,
 .secondary,
@@ -561,27 +494,6 @@ h1 {
 .plan {
   padding: 25px 24px 14px;
 }
-.plan .line > .ib {
-  width: 36px;
-  height: 36px;
-}
-.month {
-  margin: 8px 0 10px;
-  color: var(--muted);
-  font-weight: 650;
-  font-size: 15px;
-}
-.month > span:first-letter {
-  text-transform: uppercase;
-}
-.month .ib {
-  width: 36px;
-  height: 38px;
-  color: var(--ink);
-}
-.month > div {
-  margin-right: -8px;
-}
 .days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -607,15 +519,6 @@ h1 {
 .days .today b {
   color: white;
 }
-.backday {
-  min-height: 44px;
-  font-weight: 800;
-  color: var(--blue);
-}
-.backday:disabled {
-  color: var(--muted);
-  cursor: default;
-}
 .pairs {
   margin-top: 17px;
   border-top: 1px solid var(--line);
@@ -638,19 +541,6 @@ h1 {
 .lesson b {
   font-size: 16px;
   overflow-wrap: anywhere;
-}
-.lesson > i {
-  flex: none;
-  border-radius: 3px;
-  background: var(--stripe);
-  height: 44px;
-  width: 4px;
-}
-.lesson strong {
-  color: var(--blue);
-}
-.lesson > .icon {
-  margin-left: auto;
 }
 .progress {
   background: #ffdf67;
@@ -982,9 +872,6 @@ textarea {
   .tile:hover {
     transform: translateY(-3px);
   }
-  .pet:hover {
-    transform: rotate(-3deg) scale(1.025);
-  }
 }
 @media (max-width: 1110px) {
   :root {
@@ -999,10 +886,6 @@ textarea {
   }
   .card:not(.tile) {
     padding-inline: 20px;
-  }
-  .banner {
-    padding-inline: 25px;
-    min-height: 275px;
   }
   .row {
     gap: 7px;
@@ -1045,13 +928,6 @@ textarea {
   }
   h2 {
     font-size: 18px;
-  }
-  .banner {
-    padding: 22px;
-    min-height: 250px;
-  }
-  .lead p {
-    font-size: 14px;
   }
   h1 {
     font-size: 29px;
@@ -1147,35 +1023,9 @@ textarea {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
-  .pet {
-    max-width: 260px;
-  }
-  .banner {
-    min-height: 244px;
-  }
-  .eyebrow {
-    font-size: 12px;
-    padding: 5px 8px;
-  }
-  .lead p {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    max-width: 90%;
-    margin-bottom: 18px;
-  }
   .progress img {
     max-width: 150px;
     bottom: -18%;
-  }
-  .plan .line > .ib,
-  .month .ib {
-    height: 44px;
-    width: 44px;
-  }
-  .plan .month {
-    margin: 0 0 6px;
   }
   .lesson b,
   .row b {
@@ -1219,43 +1069,13 @@ textarea {
   .wrap {
     padding-inline: 17px;
   }
-  .card,
-  .progress,
-  .banner {
-    border-radius: 21px;
-  }
   .card:not(.tile) {
     padding-inline: 16px;
-  }
-  .banner {
-    padding: 20px 17px;
-    min-height: 222px;
-  }
-  .eyebrow {
-    font-size: 11px;
-    white-space: nowrap;
   }
   h1 {
     font-size: clamp(21px, 5.9vw, 29px);
     margin: 15px 0 9px;
     line-height: 1.14;
-  }
-  .lead {
-    width: 64%;
-  }
-  .lead p {
-    font-size: 13px;
-    max-width: 79%;
-    line-height: 1.4;
-  }
-  .pet {
-    width: 48%;
-    right: -2%;
-    bottom: -4%;
-  }
-  .scribble {
-    width: 49%;
-    height: 90%;
   }
   .primary,
   .secondary {
@@ -1353,9 +1173,6 @@ textarea {
     font-size: 12px;
     padding-inline: 6px;
   }
-  .lead p {
-    max-width: 85%;
-  }
   .card:not(.tile) {
     padding-inline: 12px;
   }
@@ -1417,68 +1234,24 @@ h1 {
   word-spacing: 68px;
 }
 @media (min-width: 951px) {
-  .lead {
-    width: 58%;
-  }
-  .lead p {
-    max-width: 95%;
-  }
   .row .due {
     white-space: normal;
     max-width: 42%;
-  }
-  .scribble path:nth-child(3) {
-    transform: translate(6px, 18px);
   }
 }
 @media (min-width: 801px) and (max-width: 950px) {
   h1 {
     font-size: 27px;
   }
-  .lead {
-    width: 64%;
-  }
 }
 @media (min-width: 521px) and (max-width: 800px) {
   h1 {
     font-size: 32px;
   }
-  .lead {
-    width: 62%;
-  }
 }
 @media (max-width: 520px) {
   h1 {
     font-size: clamp(19px, 5.75vw, 29px);
-  }
-  .pet {
-    width: 46%;
-    right: 0;
-  }
-  .lead {
-    width: 65%;
-  }
-  .lead .dot {
-    display: none;
-  }
-  .lead .subj {
-    display: block;
-  }
-  .lead p {
-    max-width: 84%;
-  }
-  .scribble {
-    bottom: 29px;
-    right: 2px;
-  }
-  .scribble path:nth-child(3) {
-    display: none;
-  }
-  .scribble path:first-child {
-    transform: translate(34px, -12px);
-  }
-  .scribble path:last-child {
-    transform: translate(-5px, -28px);
   }
   .photo em {
     word-spacing: 54px;
@@ -1495,12 +1268,6 @@ h1 {
   .primary.white {
     font-size: 12px;
     padding: 0 10px;
-  }
-  .scribble {
-    bottom: 17px;
-  }
-  .lead p {
-    max-width: 84%;
   }
 }
 .pair-joke {
@@ -2006,46 +1773,8 @@ button:disabled {
   outline-offset: 0;
 }
 
-.group-match:empty,
-.group-results:empty,
 .auth-error:empty {
   display: none;
-}
-.group-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.group-divider::before,
-.group-divider::after {
-  content: "";
-  height: 1px;
-  background: var(--line);
-  flex: 1;
-}
-.group-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 6px;
-  max-height: 160px;
-  overflow: auto;
-  padding: 3px;
-}
-.group-results button {
-  background: var(--tint-blue);
-  color: var(--blue);
-  font-size: 14px;
-  font-weight: 750;
-  border-radius: 10px;
-  min-height: 44px;
-}
-.group-results button:hover {
-  background: #d7e4ff;
-}
-.choose-group input {
-  min-height: 48px;
 }
 .choose-group select {
   padding-inline: 10px;
@@ -2099,7 +1828,6 @@ body {
 dialog {
   border-radius: 20px;
 }
-.banner,
 .progress {
   border-radius: 20px;
 }
@@ -2148,16 +1876,6 @@ small,
   background: var(--marker);
   border-radius: 50% 50% 0 0;
 }
-.lesson i {
-  background: #cbd4e4;
-  width: 3px;
-}
-.lesson.live i {
-  background: var(--blue);
-}
-.lesson.live strong {
-  color: var(--blue);
-}
 .row[hidden],
 .tile[hidden],
 .shelf-empty[hidden] {
@@ -2191,16 +1909,6 @@ textarea:focus-visible {
 }
 .print.inked {
   color: var(--blue);
-}
-.jump:hover {
-  color: var(--blue);
-}
-.jump {
-  font-size: inherit;
-  color: var(--ink);
-  text-transform: capitalize;
-  min-height: 40px;
-  text-align: left;
 }
 .days button {
   position: relative;
@@ -2385,19 +2093,12 @@ textarea:focus-visible {
   }
 }
 @media (max-width: 360px) {
-  .jump {
-    font-size: 13px;
-  }
-
   .shortcuts {
     gap: 10px;
   }
   .shortcuts button {
     font-size: 12px;
   }
-}
-.jump {
-  text-transform: none;
 }
 .empty {
   text-align: center;
@@ -2457,34 +2158,6 @@ header .logo {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.lead-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.lead-actions .primary {
-  min-height: 44px;
-  gap: 12px;
-}
-.lead-done {
-  height: 44px;
-  width: 44px;
-  margin: 0;
-  color: #fff;
-  border: 1.5px solid white;
-  border-radius: 10px;
-}
-.lead-done:hover {
-  background: #fff;
-  color: var(--blue);
-}
-.lead-done .icon {
-  stroke-width: 2.5;
-}
-.only-task {
-  display: flex;
-  justify-content: center;
-}
 .more-tasks {
   margin-top: 12px;
 }
@@ -2540,8 +2213,10 @@ dialog .actions button:not(.ib) {
 dialog .actions .homework {
   padding-inline: 10px;
 }
-dialog .actions .homework .icon {
-  display: none;
+@media (max-width: 380px) {
+  dialog .actions .homework:not(:only-child) .icon {
+    display: none;
+  }
 }
 .reaction .caption {
   min-height: 44px;
@@ -2554,34 +2229,17 @@ dialog .actions .ib[data-a^="remove"]:hover {
 dialog .actions:has(.danger) .secondary {
   color: var(--ink);
 }
-.month .ib,
 .days button,
 .group-link,
-.jump,
 .filters button {
   min-height: 44px;
 }
-.month .ib {
-  width: 44px;
-}
-@media (max-width: 800px) {
-}
 @media (max-width: 430px) {
-  .lead-actions {
-    gap: 8px;
-  }
-  .lead-actions .primary {
-    padding-inline: 12px;
-    gap: 6px;
-  }
   .actions .primary {
     padding-inline: 8px;
   }
 }
 @media (max-width: 360px) {
-  .lead-actions .primary .icon {
-    display: none;
-  }
   dialog .actions {
     gap: 6px;
   }
@@ -2766,20 +2424,6 @@ nav [aria-current] .nav-label:before {
   }
 }
 
-.lead-actions .primary:has(.task-word) {
-  gap: 0;
-}
-.lead-actions .task-word {
-  margin-left: 0.27em;
-}
-.lead-actions .task-word + .icon {
-  margin-left: 10px;
-}
-@media (max-width: 950px) {
-  .lead-actions .task-word {
-    display: none;
-  }
-}
 @media (max-width: 800px) {
   html {
     scroll-padding-bottom: calc(102px + env(safe-area-inset-bottom));
@@ -2807,84 +2451,368 @@ nav [aria-current] .nav-label:before {
   }
 }
 
-.home-grid .plan .line {
-  gap: 8px;
-  flex-wrap: wrap;
+/* Shared schedule and sidebar */
+.plan .line {
+  gap: 6px;
 }
-.home-grid .lesson {
-  min-height: 68px;
-  padding-block: 10px;
-  gap: 12px;
+.jump {
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 750;
+  min-height: 44px;
+  margin-block: -12px;
+  white-space: nowrap;
 }
-.home-grid .lesson.live {
-  background: var(--tint-blue);
+.jump:hover,
+.week-arrow:hover {
+  color: var(--blue);
+}
+.week-strip {
+  display: grid;
+  grid-template-columns: var(--arrow) minmax(0, 1fr) var(--arrow);
+  align-items: center;
+  margin-inline: calc(-1 * var(--inset));
+  margin-block: 20px 12px;
+}
+.week-arrow {
+  width: 100%;
+  height: 100%;
+  color: var(--muted);
+  border-radius: 10px;
+}
+.week-arrow:focus-visible {
+  outline-offset: -3px;
+}
+.period {
+  display: flex;
+  align-items: center;
+  width: 168px;
+  flex: none;
+  padding: 3px;
+  background: var(--calendar-bg);
   border-radius: 12px;
+  margin-block: -5px;
+}
+.period button {
+  flex: auto;
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.edit-schedule {
+  display: flex;
+  margin-left: auto;
+  min-height: 40px;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--blue);
+  font-weight: 750;
+}
+.edit-schedule:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.schedule-editor .account-row {
+  min-height: 62px;
+  gap: 12px;
+  font-weight: 750;
+}
+.schedule-editor h3 {
+  font: 750 14px/1.45 Manrope;
+  color: var(--muted);
+  margin: 18px 0 8px;
+}
+.own-lesson {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+  font-size: 15px;
+}
+.own-lesson span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.own-lesson .ib {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.period [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #19223821;
+  color: var(--blue);
+}
+.period button:hover {
+  color: var(--blue);
+}
+.plan .pairs {
+  margin: 0 0 4px;
+  border: 0;
+  padding: 0;
+}
+.week-day + .week-day {
+  margin-top: 12px;
+}
+.day-heading {
+  background: var(--calendar-bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 10px;
+  padding-inline: 14px;
+  gap: 8px;
+}
+.day-heading button {
+  display: block;
+  text-align: left;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.day-heading button::first-letter {
+  text-transform: uppercase;
+}
+.day-heading .icon {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.day-heading button:hover {
+  color: var(--blue);
+}
+.plan .slot.lesson {
+  width: 100%;
+  min-height: 62px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.lesson.live {
+  background: var(--tint-blue);
+  border-radius: 10px;
   box-shadow:
     6px 0 var(--tint-blue),
     -6px 0 var(--tint-blue);
 }
-.home-grid .lesson.live .time b {
+.lesson.live .time b {
   color: var(--blue);
 }
-.home-grid .lesson .room {
+.lesson .room {
+  font-size: 14px;
   font-weight: 800;
-  color: var(--ink);
 }
-.home-grid .pairs {
-  margin-top: 5px;
+.lesson-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.lesson-name b {
+  font-size: 16px;
+}
+.lesson-kind {
+  font-size: 13px;
+  font-weight: 750;
+}
+.lesson-kind {
+  color: var(--muted);
+}
+.lesson-info small {
+  margin-top: 3px;
+}
+.plan .days {
+  background: var(--calendar-bg);
+  border-radius: 15px;
+}
+
+.plan .slot-head,
+.plan .slot {
+  column-gap: 18px;
+}
+.plan .slot .time {
+  min-width: 0;
+}
+.plan .slot-head > :last-child,
+.plan .slot > :last-child {
+  text-align: center;
+}
+@container (max-width: 540px) {
+  .period {
+    width: 138px;
+  }
+  .period button,
+  .edit-schedule {
+    font-size: 13px;
+  }
+  .jump {
+    font-size: 15px;
+  }
+}
+@container (max-width: 460px) {
+  .plan:not(.start-plan) .line {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    gap: 2px 6px;
+  }
+  .plan:not(.start-plan) .jump {
+    grid-area: 2/1;
+    justify-self: start;
+    padding-inline: 6px;
+    margin: 0 0 -4px -6px;
+    min-height: 26px;
+    font-size: 14px;
+  }
+  .period {
+    grid-area: 1/2/3/3;
+    margin: 0;
+  }
+  .plan:not(.start-plan) .week-strip {
+    margin-top: 12px;
+  }
+  .plan .lesson-info small {
+    line-height: 1.3;
+  }
+  .plan .slot.lesson {
+    padding-block: 5px;
+  }
+  .plan .pairs {
+    margin-bottom: 0;
+  }
+  .plan .slot-head,
+  .plan .slot {
+    column-gap: 9px;
+  }
+  .lesson-name b {
+    font-size: 15px;
+  }
+  .lesson-info small,
+  .lesson .room {
+    font-size: 13px;
+  }
+}
+@container (max-width: 360px) {
+  .period {
+    width: 120px;
+  }
+  .jump {
+    font-size: 14px;
+  }
+  .plan .slot-head,
+  .plan .slot {
+    column-gap: 7px;
+    grid-template-columns: 46px minmax(0, 1fr) 21%;
+  }
+  .plan .slot .time {
+    width: 46px;
+  }
+  .lesson-name b {
+    font-size: 14px;
+  }
+  .lesson-kind {
+    font-size: 12px;
+  }
+}
+@container (max-width: 311px) {
+  .period {
+    width: 112px;
+  }
 }
 @media (min-width: 801px) {
   .home-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 1fr) clamp(282px, 30vw, 320px);
   }
-  .home-grid .banner {
-    padding: clamp(18px, 2vw, 28px);
+
+  :is(.start-tasks, .tasks) h2 {
+    align-self: flex-start;
   }
-  .home-grid .lead h1 {
-    font-size: clamp(25px, 2.7vw, 39px);
+  .home-grid .start-tasks {
+    align-items: center;
   }
-  .home-grid .lead p {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .home-grid .lead .hero-task,
-  .home-grid .lead .subj {
-    display: block;
-  }
-  .home-grid .lead .dot {
-    display: none;
-  }
-  .home-grid .lead .task-word {
-    display: none;
-  }
-  .home-grid .lead .eyebrow {
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .home-grid .row .task {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 3px 12px;
-  }
-  .home-grid .row .subject {
-    grid-row: span 2;
-  }
-  .home-grid .row .due {
-    grid-column: 2;
-    margin: 0;
+  .planner .work:has(.task-hint) {
+    position: sticky;
+    top: 24px;
   }
 }
-@media (max-width: 800px) {
-  .home-grid .agenda {
-    display: contents;
+.task-rows {
+  width: 100%;
+}
+.task-rows .row {
+  gap: 6px;
+}
+.task-rows .tick {
+  margin-right: 0;
+}
+.task-rows .task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 8px;
+  padding: 13px 0;
+}
+.task-rows .task .subject {
+  grid-row: span 2;
+  width: 28px;
+  height: 30px;
+}
+.task-rows .row b {
+  font-size: 16px;
+}
+.task-rows .row small {
+  font-size: 14px;
+  margin-top: 2px;
+}
+.task-rows .due {
+  max-width: none;
+  grid-column: 2;
+  margin: 0;
+  font-size: 13px;
+}
+.task-rows .more-tasks {
+  min-height: 44px;
+  margin: 0;
+}
+.tasks-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.work .sync-invite {
+  position: relative;
+  display: block;
+  padding: 14px 40px 10px 18px;
+  margin: 0;
+}
+.work .sync-invite .ib {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+}
+.work .sync-invite .link {
+  margin: 0;
+}
+.progress-cat {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  height: 100%;
+  width: 37%;
+}
+.progress-cat img {
+  width: 100%;
+  right: 0;
+  bottom: -10%;
+}
+@container (max-width:270px) {
+  .task-rows .task .subject {
+    display: none;
   }
-  .home-grid .progress {
-    order: 1;
+  .task-rows .task {
+    grid-template-columns: 1fr;
   }
-  .home-grid .lesson {
-    gap: 10px;
-    min-height: 64px;
-    padding-block: 9px;
+  .task-rows .due {
+    grid-column: 1;
   }
 }
 
@@ -2962,48 +2890,18 @@ nav [aria-current] .nav-label:before {
     padding: 0 6px;
   }
 }
-.jump span:first-of-type:first-letter {
-  text-transform: uppercase;
-}
-.jump span:last-child {
-  display: none;
-}
-.single .month > div {
-  gap: 4px;
-}
-.single .month {
-  margin: 0 0 12px;
-}
-.single .plan {
-  padding-block: 18px 24px;
-}
-.single .days {
-  margin-bottom: 10px;
-}
-.single .pairs {
-  margin-top: 4px;
-}
-.single .add-pair {
-  margin-top: 18px;
-  background: var(--tint-blue);
-  color: var(--blue);
-}
-.single .group-link.primary {
-  margin: 24px auto 0;
-}
 /* Shared actions in the timetable and task cards. */
 .plan .group-link.primary,
 .new-task,
-.home-grid .add-pair {
+.plan .add-pair {
   justify-content: center;
   gap: 8px;
   color: white;
   font-weight: 800;
   min-height: 48px;
 }
-.home-grid .plan > .primary,
-.start-tasks .new-task,
-.only-task .new-task {
+.plan > .primary,
+.new-task {
   display: flex;
   width: 200px;
   font-size: 15px;
@@ -3013,45 +2911,52 @@ nav [aria-current] .nav-label:before {
   stroke-width: 2.25;
   transform: scale(1.1);
 }
-.home-grid .plan > .primary {
+.plan > .primary {
   margin: 0 auto;
 }
-:is(.plan, .start-tasks, .tasks, .only-task) .primary:focus-visible {
+:is(.plan, .start-tasks, .tasks) .primary:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
-:is(.plan, .start-tasks, .tasks, .only-task) .primary:active {
+:is(.plan, .start-tasks, .tasks) .primary:active {
   background: #0b2b7c;
   transform: scale(0.98);
 }
 
-.home-grid .plan,
+.plan.card,
 .home-grid .start-tasks {
-  padding: clamp(20px, 2.1vw, 30px);
+  --inset: clamp(20px, 2.1vw, 30px);
+  padding: var(--inset);
+}
+.plan.card {
+  --arrow: max(26px, var(--inset));
+}
+.plan.card:not(.start-plan) {
+  padding-bottom: 10px;
 }
 @media (max-width: 800px) {
-  .home-grid .plan > .primary,
-  .start-tasks .new-task,
-  .only-task .new-task {
+  .plan > .primary,
+  .new-task {
     width: 180px;
     font-size: 14px;
     margin-inline: 0;
   }
 }
 
-.home-grid .plan h2,
-.start-tasks h2 {
+.plan h2,
+:is(.start-tasks, .tasks) h2 {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: clamp(20px, 1.8vw, 26px);
 }
-.home-grid h2 .icon {
+.plan h2 .icon,
+:is(.start-tasks, .tasks) h2 .icon {
   width: 1.28em;
   height: 1.28em;
   transform: rotate(-7deg);
 }
-.home-grid .plan .line h2 {
+:is(.plan, .tasks) .line h2 {
   flex: none;
   white-space: nowrap;
 }
@@ -3060,11 +2965,6 @@ nav [aria-current] .nav-label:before {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-}
-.home-grid .start-plan .days {
-  margin: 20px 0 12px;
-  background: var(--calendar-bg);
-  border-radius: 15px;
 }
 .blank-agenda {
   margin-bottom: 18px;
@@ -3116,75 +3016,6 @@ nav [aria-current] .nav-label:before {
 }
 .plan {
   container-type: inline-size;
-}
-.home-grid .plan .line small {
-  font-weight: 750;
-  text-align: right;
-  line-height: 1.25;
-}
-.home-grid .plan .line small span {
-  white-space: nowrap;
-}
-.lesson-info {
-  flex: 1;
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) fit-content(32%);
-  column-gap: 12px;
-}
-.lesson-info small {
-  grid-column: 1;
-}
-.plan .lesson .room {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  font-weight: 800;
-  font-size: 14px;
-  text-align: right;
-}
-@container (max-width: 375px) {
-  .home-grid .plan .line {
-    flex-wrap: nowrap;
-  }
-  .home-grid .plan .line small {
-    font-size: 13px;
-  }
-  .home-grid .plan .line small span {
-    display: block;
-  }
-  .plan .lesson {
-    gap: 7px;
-  }
-  .lesson-info {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 8px;
-    row-gap: 4px;
-  }
-  .lesson-info b {
-    width: 100%;
-  }
-  .lesson-info small {
-    margin-top: 0;
-    font-size: 13px;
-  }
-  .lesson-info .room {
-    margin-left: auto;
-  }
-}
-@container (max-width: 285px) {
-  .plan .lesson {
-    gap: 5px;
-  }
-  .plan .lesson .time {
-    width: 44px;
-  }
-  .lesson-info b {
-    font-size: 15px;
-  }
-}
-.plan .lesson + .lesson {
-  border-top: 1px solid var(--line);
 }
 .start-tasks {
   container-type: inline-size;
@@ -3239,24 +3070,28 @@ nav [aria-current] .nav-label:before {
   top: 13.33%;
   color: var(--blue);
 }
-.single .add-pair:hover {
-  background: #d6e3fc;
+/* Держим середину таблицы на оси экрана, пока справа хватает места для задач. */
+@media (min-width: 1100px) {
+  main:has(> .planner) {
+    max-width: 1534px;
+  }
+  .planner {
+    --rail: calc(320px + var(--gap));
+    width: min(100%, max(620px + var(--rail), 100% - var(--rail)));
+    margin-left: auto;
+  }
 }
 @media (min-width: 801px) {
   .home-grid.first-visit {
     grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
     align-items: stretch;
   }
-  .first-visit .start-tasks {
+  .first-visit .start-tasks:has(.task-hint) {
     height: 100%;
-    align-items: center;
-  }
-  .first-visit .start-tasks h2 {
-    align-self: flex-start;
   }
 }
 @media (max-width: 800px) {
-  .home-grid .plan,
+  .plan.card,
   .home-grid .start-tasks {
     padding-block: 16px;
   }
@@ -3280,8 +3115,8 @@ nav [aria-current] .nav-label:before {
   .start-cat {
     width: min(35%, 108px);
   }
-  .home-grid .start-plan .days {
-    margin: 16px 0 8px;
+  .week-strip {
+    margin-block: 12px 8px;
   }
   .blank-agenda {
     margin-bottom: 12px;
@@ -3292,58 +3127,44 @@ nav [aria-current] .nav-label:before {
   }
 }
 @media (max-width: 520px) {
-  .jump span:first-of-type {
-    display: none;
-  }
-  .jump span:last-child {
-    display: block;
-  }
-  .jump {
-    gap: 5px;
-  }
-  .home-grid .plan,
+  .plan.card,
   .home-grid .start-tasks {
-    padding-inline: 16px;
+    --inset: 16px;
   }
-  .home-grid .plan h2,
-  .start-tasks h2 {
+  .plan h2,
+  :is(.start-tasks, .tasks) h2 {
     gap: 8px;
     font-size: 19px;
   }
-  .home-grid .plan .line small {
-    font-size: 13px;
-  }
+
   .plan .lesson .room {
     font-size: 13px;
   }
 }
 @media (max-width: 360px) {
-  .home-grid .plan,
-  .home-grid .start-tasks {
-    padding-inline: 12px;
+  .plan.card,
+  .home-grid .start-tasks,
+  .tasks.card {
+    --inset: 12px;
+    padding-inline: var(--inset);
   }
-  .home-grid .plan > .primary,
-  .start-tasks .new-task,
-  .only-task .new-task {
+  .plan > .primary,
+  .new-task {
     width: 160px;
     font-size: 13px;
   }
-  .home-grid .plan h2,
-  .start-tasks h2 {
+  .plan h2,
+  :is(.start-tasks, .tasks) h2 {
     font-size: 16px;
     gap: 6px;
   }
-  .home-grid .plan .line small {
-    font-size: 12px;
-  }
-  .plan .group-link.primary,
-  .backday {
+
+  .plan .group-link.primary {
     font-size: 13px;
   }
 
   .tasks .line .primary {
     padding-inline: 8px;
-    gap: 4px;
   }
 }
 @media (max-height: 831px) and (max-width: 800px) {
@@ -3358,7 +3179,7 @@ nav [aria-current] .nav-label:before {
   }
 }
 @media (max-height: 779px) and (max-width: 800px) {
-  .home-grid .plan,
+  .plan.card,
   .home-grid .start-tasks {
     padding-block: 12px;
   }
@@ -3373,8 +3194,8 @@ nav [aria-current] .nav-label:before {
   .task-hint strong {
     display: none;
   }
-  .home-grid .start-plan .days {
-    margin: 10px 0 4px;
+  .week-strip {
+    margin-block: 12px 4px;
   }
   .start-cat {
     width: 76px;
@@ -3388,18 +3209,11 @@ nav [aria-current] .nav-label:before {
     padding: 2px 0 4px;
     font-size: 12px;
   }
-  .plan .slot .time {
-    grid-template-columns: 1fr 12px 1fr;
-    align-items: center;
-    width: auto;
+  .blank-agenda .slot {
+    padding: 2px 0;
   }
-  .slot-head,
-  .slot {
-    grid-template-columns: 90px 1fr 22%;
-    column-gap: 12px;
-  }
-  .slot-head > :first-child {
-    text-align: left;
+  .time-separator {
+    line-height: 0.6;
   }
   .slot .time b,
   .slot .time small {
@@ -3411,7 +3225,13 @@ nav [aria-current] .nav-label:before {
   }
 }
 @media (max-height: 610px) and (max-width: 800px) {
-  .slot:last-of-type {
+  main {
+    padding-top: 10px;
+  }
+  .home-grid {
+    gap: 10px;
+  }
+  .blank-agenda .slot:last-of-type {
     display: none;
   }
 }
@@ -3487,11 +3307,12 @@ let data,
 let tab = "home",
   filter = "todo",
   day = key(),
+  weekView = false,
   timer,
   currentMeme,
   actor;
 const tabs = {
-  home: ["House", "Сегодня"],
+  home: ["House", "Главная"],
   tasks: ["ListTodo", "Задачи"],
   plan: ["CalendarDays", "Пары"],
   stats: ["ChartNoAxesColumn", "Итоги"],
@@ -3598,42 +3419,6 @@ function header() {
         "</button>") +
     "</div></div>";
 }
-function banner() {
-  const t = pending()[0],
-    late = t && mins(t) < 0,
-    urgent = t && mins(t) <= 15,
-    won = !t && finished().length;
-  const pic = t
-    ? urgent || t.moves > 1
-      ? "panic"
-      : finished().length === 6 && data.tasks.length === 7
-        ? "six"
-        : "nerd"
-    : won
-      ? "cool"
-      : "six";
-  const title = !t
-    ? won
-      ? "Всё сдано.<br>Идём спать!"
-      : "Где мои<br>задачи?"
-    : late
-      ? "Дедлайн<br>уже был?!"
-      : urgent
-        ? "ААА!<br>Успеваем?"
-        : t.moves > 1
-          ? "Опять<br>на завтра?"
-          : pic === "six"
-            ? "Сикс<br>севен!"
-            : t.date === key()
-              ? "Так это<br>на сегодня?!"
-              : t.date === shift(1)
-                ? "Время есть.<br>Целая ночь!"
-                : "Успеем.<br>Наверное.";
-  return `<section class="banner"><div class="lead"><div class="eyebrow">${icon(t ? "AlarmClock" : "PawPrint", 17)}${t ? (late ? "Срок прошёл · " : "Дедлайн · ") + when(t.date).toLowerCase() + " в " + t.time : "Свободный день"}</div><h1>${title}</h1><p>${t ? '<span class="hero-task">' + esc(t.title) + "</span>" + '<span class="dot"> · </span><span class="subj">' + esc(t.subject) + "</span>" : won ? "Хвостов нет. Даже странно." : "Запишем, пока помним."}</p>
- <div class="lead-actions"><button class="primary white" data-a="${t ? "detail:" + t.id : "add"}">${t ? 'Открыть<span class="task-word"> задачу</span>' : "Новая задача"}${icon(t ? "ArrowUpRight" : "Plus", 18)}</button>${t ? btn("done:" + t.id, "Check", "Отметить сданной — " + t.title, "tick lead-done") : ""}</div></div>
- <button class="pet" data-a="pet:${pic}" aria-label="Погладить Кекса"><img src="${images[pic]}" alt=""></button>
- <svg class="scribble" viewBox="0 0 360 290" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path stroke="#ffed6a" d="M36 60 17 42m39 8-7-28m26 20 4-16"/><path d="m313 119 9 10 16-2-9 13 4 14-14-6-12 9 2-17-12-9 15-1Z" stroke="#fff270"/><path d="M18 224q-19-25 2-34t0 14q-11 0-5-26l7-21m-13 9 13-9 6 14" stroke-width="3"/><path d="M308 41q5-16 16-11t-3 17q-7 3-6 10m-3 11 1 1"/></svg></section>`;
-}
 function sy(s) {
   const pos = subjects.indexOf(s);
   const i =
@@ -3651,55 +3436,81 @@ const newTaskButton =
   '<button class="primary new-task" data-a="add">' +
   icon("Plus", 20) +
   "Новая задача</button>";
-function list(home = false) {
-  const l = home
-    ? pending()
-    : filter === "done"
+function homeTasks() {
+  const tasks = pending();
+  // Keep the next upcoming deadline visible even if there is a backlog.
+  const next = tasks.find((t) => mins(t) >= 0);
+  return next ? [next, ...tasks.filter((t) => t !== next)] : tasks;
+}
+function taskRows() {
+  const tasks = homeTasks();
+  const content = tasks.length
+    ? tasks.slice(0, 4).map(row).join("")
+    : '<div class="tasks-clear">' +
+      icon("CheckCheck", 22) +
+      "Все задачи сданы</div>";
+  return `<div class="task-rows">${content}
+    ${tasks.length > 4 ? '<button class="link more-tasks" data-a="nav:tasks">Все задачи (' + tasks.length + ") " + icon("ChevronRight", 16) + "</button>" : ""}
+    </div>`;
+}
+function taskHint() {
+  return `<div class="task-hint">
+      <div>
+        <strong>Что задали?</strong>
+        <p>Запиши задание, пока помнишь детали.</p>
+      </div>
+      <div class="start-cat" aria-hidden="true">
+        <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3">
+          <path d="M27 21l-5-14M19 27L6 18M15 35 5 34"/>
+        </svg>
+        <img src="${images.nerd}" alt="">
+      </div>
+    </div>`;
+}
+function taskPanel() {
+  return `<section class="card start-tasks ${data.tasks.length ? "active-tasks" : ""}">
+    <h2>${navDrawing("tasks")}Задачи</h2>
+    ${data.tasks.length ? taskRows() : taskHint()}
+    ${newTaskButton}
+  </section>`;
+}
+function list() {
+  const items =
+    filter === "done"
       ? finished()
       : filter === "late"
         ? pending().filter((t) => mins(t) < 0)
         : pending();
-  // The hero owns the first task, including its completion control.
-  const items = home ? l.slice(1, 4) : l;
-  if (home && !l.length) return "";
-  if (home && !items.length)
-    return '<div class="only-task">' + newTaskButton + "</div>";
   return (
     '<section class="tasks card">' +
     heading(
-      home
-        ? "Ещё задачи"
-        : 'Задачи <span class="count">' + l.length + "</span>",
+      navDrawing("tasks") +
+        'Задачи <span class="count">' +
+        items.length +
+        "</span>",
       newTaskButton,
     ) +
-    (home
-      ? ""
-      : '<div class="filters">' +
-        [
-          ["todo", "В работе"],
-          ["late", "Просрочены"],
-          ["done", "Сданы"],
-        ]
-          .map(
-            ([k, n]) =>
-              '<button class="' +
-              (filter === k ? "selected" : "") +
-              '" aria-pressed="' +
-              (filter === k) +
-              '" data-a="filter:' +
-              k +
-              '">' +
-              n +
-              "</button>",
-          )
-          .join("") +
-        "</div>") +
-    (items.map(row).join("") || emptyTasks(home)) +
-    (home && l.length > 4
-      ? '<small class="more-tasks">Ещё ' +
-        (l.length - 4) +
-        " в разделе «Задачи»</small>"
-      : "") +
+    '<div class="filters">' +
+    [
+      ["todo", "В работе"],
+      ["late", "Просрочены"],
+      ["done", "Сданы"],
+    ]
+      .map(
+        ([k, n]) =>
+          '<button class="' +
+          (filter === k ? "selected" : "") +
+          '" aria-pressed="' +
+          (filter === k) +
+          '" data-a="filter:' +
+          k +
+          '">' +
+          n +
+          "</button>",
+      )
+      .join("") +
+    "</div>" +
+    (items.map(row).join("") || emptyTasks()) +
     "</section>"
   );
 }
@@ -3709,38 +3520,56 @@ const daily = (k) =>
     .filter((t) => t.date === k)
     .sort((a, b) => a.time.localeCompare(b.time));
 const needsGroup = () => hosted && !account?.group;
-function weekStrip(date, full) {
+function weekStrip(date) {
   const today = key(),
     start = weekStart(date);
   const dates = new Set(data.lessons.map((l) => l.date));
   return (
+    '<div class="week-strip">' +
+    btn("week:-7", "ChevronLeft", "Неделей раньше", "week-arrow") +
     '<div class="days">' +
     ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
       .map((label, i) => {
         const k = shift(i, start);
         const planned = dates.has(k);
         const current = k === today;
-        const selected = full && k === date;
+        const selected = !weekView && k === date;
         const hint = planned
           ? ", есть пары"
           : needsGroup() || account?.warning
             ? ""
             : ", без пар";
         return `<button data-a="day:${k}" aria-label="${fmt(k)}${hint}"
-      ${current ? 'aria-current="date"' : ""} ${full ? 'aria-pressed="' + selected + '"' : ""}
+      ${current ? 'aria-current="date"' : ""} aria-pressed="${selected}"
       class="${current ? "today" : ""} ${selected ? "chosen" : ""} ${planned ? "planned" : ""}">${label}<b>${Number(k.slice(-2))}</b></button>`;
       })
       .join("") +
+    "</div>" +
+    btn("week:7", "ChevronRight", "Неделей позже", "week-arrow") +
     "</div>"
   );
 }
-function calendarTools(date) {
-  const long = fmt(date, { weekday: "long", day: "numeric", month: "long" });
-  const compact = fmt(date, { day: "numeric", month: "short" });
-  return `<div class="month">
-    <button class="jump" data-a="jump" aria-label="Выбрать дату, ${long}">${icon("CalendarDays", 18)}<span>${long}</span><span>${compact}</span></button>
-    <div>${btn("week:-7", "ChevronLeft", "Неделей раньше")}<button class="backday" data-a="today" ${date === key() ? "disabled" : ""}>Сегодня</button>${btn("week:7", "ChevronRight", "Неделей позже")}</div>
-  </div>`;
+function weekLabel(date) {
+  const start = weekStart(date);
+  const label = (k) => k.slice(8) + "." + k.slice(5, 7);
+  return label(start) + " – " + label(shift(6, start));
+}
+function monthLabel(date) {
+  const start = weekStart(date),
+    end = shift(6, start);
+  const split = start.slice(5, 7) !== end.slice(5, 7);
+  const month = (k) => fmt(k, { month: split ? "short" : "long" });
+  const label = split ? month(start) + " – " + month(end) : month(start);
+  return label[0].toUpperCase() + label.slice(1);
+}
+function monthButton(date) {
+  return `<button class="jump" data-a="jump" aria-label="Выбрать дату, неделя ${weekLabel(date)}" title="Выбрать дату">${monthLabel(date)}</button>`;
+}
+function periodSwitch() {
+  return `<div class="period" role="group" aria-label="Период расписания">
+      <button data-a="period:day" aria-pressed="${!weekView}">День</button>
+      <button data-a="period:week" aria-pressed="${weekView}">Неделя</button>
+    </div>`;
 }
 // A short excerpt of the MAI bell schedule, never stored as lessons.
 const maiSlots = [
@@ -3751,47 +3580,118 @@ const maiSlots = [
 function lessonTime(start, end) {
   return `<span class="time"><b>${esc(start)}</b><span class="time-separator">–</span><small>${esc(end)}</small></span>`;
 }
+const slotHead =
+  '<div class="slot-head"><span>Время</span><span>Предмет</span><span>Ауд.</span></div>';
 function blankAgenda() {
   return `<div class="blank-agenda" aria-hidden="true">
-    <div class="slot-head"><span>Время</span><span>Предмет</span><span>Ауд.</span></div>
+    ${slotHead}
     ${maiSlots.map(([start, end]) => `<div class="slot">${lessonTime(start, end)}<span>—</span><span>—</span></div>`).join("")}
   </div>`;
 }
+// Normalize both the MAI feed and older personal entries without rewriting stored data.
+function lessonKind(type) {
+  return (type || "Занятие")
+    .split(",")
+    .map((value) => {
+      const name = value.trim();
+      if (/^(лк|лекци[яи])$/i.test(name)) return "ЛК";
+      if (
+        /^(пз|семинары?|практика|практическое занятие|практические занятия)$/i.test(
+          name,
+        )
+      )
+        return "ПЗ";
+      if (/^(лр|лабораторная( работа)?|лабораторные( работы)?)$/i.test(name))
+        return "ЛР";
+      return name;
+    })
+    .join(", ");
+}
+function lessonRow(l) {
+  const now = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
+  const live = l.date === key() && l.time <= now && now < l.end;
+  return `<button class="slot lesson ${live ? "live" : ""}" data-a="pair:${l.id}" ${live ? 'aria-current="time"' : ""}>
+    ${lessonTime(l.time, l.end)}
+    <span class="lesson-info">
+      <span class="lesson-name"><b>${esc(l.subject)}</b><span class="lesson-kind">${esc(lessonKind(l.type))}</span></span>
+      ${l.teacher ? `<small>${esc(l.teacher)}</small>` : ""}
+    </span>
+    <span class="room">${esc(l.room)}</span>
+  </button>`;
+}
 function pairList(date) {
-  const lessons = daily(date),
-    now = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
-  return `<div class="pairs">${
-    lessons
-      .map((l) => {
-        const live = date === key() && l.time <= now && now < l.end;
-        return `<button class="lesson ${live ? "live" : ""}" data-a="pair:${l.id}">${lessonTime(l.time, l.end)}<i class="s${Math.max(subjects.indexOf(l.subject), 0)}"></i><span class="lesson-info"><b>${esc(l.subject)}</b><small>${live ? "<strong>Сейчас · </strong>" : ""}${esc(l.type)}</small><span class="room">${esc(l.room)}</span></span>${icon("ChevronRight", 18)}</button>`;
-      })
-      .join("") ||
-    (needsGroup() || account?.warning
+  const lessons = daily(date);
+  const rows = lessons.length ? slotHead + lessons.map(lessonRow).join("") : "";
+  if (weekView) {
+    const label = fmt(date, { weekday: "long", day: "numeric", month: "long" });
+    return `<section class="week-day"><div class="day-heading">
+      <button data-a="day:${date}">${label}${icon("ChevronRight", 16)}</button>
+      ${!lessons.length && !account?.warning ? "<small>Пар нет</small>" : ""}
+    </div>${rows}</section>`;
+  }
+  return (
+    rows ||
+    (account?.warning
       ? ""
       : '<div class="empty">' + icon("Coffee", 26) + "<b>Пар нет</b></div>")
-  }</div>`;
+  );
 }
-function schedule(full = false) {
-  const date = full ? day : key();
+function scheduleDates() {
+  return weekView
+    ? Array.from({ length: 7 }, (_, i) => shift(i, weekStart(day)))
+    : [day];
+}
+function editSchedule() {
+  const personal = scheduleDates()
+    .flatMap(daily)
+    .filter((l) => !l.mai);
+  const group =
+    hosted && account?.group
+      ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}<span>Сменить группу<small>${esc(account.group)}</small></span>${icon("ChevronRight", 18)}</button>`
+      : "";
+  const rows = personal
+    .map(
+      (l) => `<div class="own-lesson">
+    <span><b>${esc(l.subject)}</b><small>${weekView ? fmt(l.date) + " · " : ""}${l.time} · ${esc(lessonKind(l.type))} · ${esc(l.room)}</small></span>
+    ${btn("editpair:" + l.id, "Pencil", "Изменить пару «" + l.subject + "»")}
+    ${btn("droppair:" + l.id, "Trash2", "Удалить пару «" + l.subject + "»")}
+  </div>`,
+    )
+    .join("");
+  show(`<h2>Редактировать расписание</h2><div class="schedule-editor">
+    ${group}
+    <button class="account-row" data-a="newpair">${icon("Plus")}Добавить пару${icon("ChevronRight", 18)}</button>
+    ${rows ? "<h3>Личные пары · " + (weekView ? weekLabel(day) : fmt(day)) + "</h3>" + rows : ""}
+  </div>`);
+}
+function schedule() {
   const blank = !account?.group && !data.lessons.length;
-  const content = blank ? blankAgenda() : pairList(date);
-  const title = full
-    ? calendarTools(date)
-    : heading(
-        navDrawing("plan") + "Расписание",
-        "<small>Сегодня, <span>" + fmt(date) + "</span></small>",
-      );
+  const dates = scheduleDates();
   const action = needsGroup()
     ? `<button class="primary group-link" data-cloud="pick">${icon("GraduationCap", 20)}Выбрать группу</button>`
-    : full || blank
+    : blank
       ? `<button class="primary add-pair" data-a="newpair">${icon("Plus", 18)}Добавить пару</button>`
-      : "";
+      : `<button class="edit-schedule" data-a="edit-schedule">${icon("Pencil", 17)}Редактировать расписание</button>`;
+  const content = blank
+    ? blankAgenda()
+    : `<div class="pairs">${dates.map(pairList).join("")}</div>`;
+  let nearLink = "";
+  if (account?.group && !dates.some((k) => daily(k).length)) {
+    const days = data.lessons
+      .filter((l) => l.mai)
+      .map((l) => l.date)
+      .sort();
+    const near = days.find((k) => k >= day) || days.at(-1);
+    if (near && weekStart(near) !== weekStart(day))
+      nearLink = `<button class="link near" data-a="day:${near}">К занятиям · ${fmt(near)}</button>`;
+  }
   return `<section class="card plan ${blank ? "start-plan" : ""}" aria-label="Расписание">
-    ${title}
-    ${full || blank ? weekStrip(date, full) : ""}
-    ${content}
- ${action}</section>`;
+    ${heading(navDrawing("plan") + "Расписание", monthButton(day) + (blank ? "" : periodSwitch()))}
+    ${account?.warning ? '<small role="alert">' + esc(account.warning) + "</small>" : ""}
+    ${weekStrip(day)}
+    ${content}${nearLink}
+    ${action}
+  </section>`;
 }
 function progress() {
   const done = finished().length,
@@ -3810,7 +3710,7 @@ function progress() {
         Array.from({ length: n }, (_, i) => paw(i < done, 23)).join("") +
         "</div>"
       : `<svg class="long-trail" aria-hidden="true" viewBox="0 0 202 26" fill="none" stroke-width="7" stroke-linecap="round"><path d="M5 15Q40 3 82 14T197 11" stroke="#d3ddeb"/>${done ? '<path d="M5 15Q40 3 82 14T197 11" stroke="currentColor" pathLength="100" stroke-dasharray="' + (100 * done) / n + ' 100"/>' : ""}</svg>`;
-  return `<section class="progress"><div class="line"><b>Мой прогресс</b></div><div class="numbers">${done} <span>из ${n} сдано</span></div><div class="task-trail" role="progressbar" aria-label="Сдано задач" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${trail}</div><img src="${images.cool}" alt=""></section>`;
+  return `<section class="progress"><div class="line"><b>Мой прогресс</b></div><div class="numbers">${done} <span>из ${n} сдано</span></div><div class="task-trail" role="progressbar" aria-label="Сдано задач" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${trail}</div><button class="progress-cat" data-a="pet:cool" aria-label="Погладить Кекса"><img src="${images.cool}" alt=""></button></section>`;
 }
 function collection() {
   return (
@@ -3884,30 +3784,11 @@ function statistics() {
     .join("")}</div></section><section class="card report">
 <h2>Итоги недели</h2><img src="${images.tiger}" alt="Тигр делится новостями с собакой в аудитории"><p>${caption}</p><button class="primary" data-a="meme:tiger">Сделать мем ${icon("Share2", 18)}</button></section>`;
 }
-function startTasks() {
-  return `<section class="card start-tasks">
-    <h2>${navDrawing("tasks")}Задачи</h2>
-    <div class="task-hint">
-      <div>
-        <strong>Что задали?</strong>
-        <p>Запиши задание, пока помнишь детали.</p>
-      </div>
-      <div class="start-cat" aria-hidden="true">
-        <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3">
-          <path d="M27 21l-5-14M19 27L6 18M15 35 5 34"/>
-        </svg>
-        <img src="${images.nerd}" alt="">
-      </div>
-    </div>
-    ${newTaskButton}
-  </section>`;
-}
 function homeScreen() {
-  const noPlan = !account?.group && !data.lessons.length;
-  const first = noPlan && !data.tasks.length;
-  return `<div class="grid home-grid ${first ? "first-visit" : ""}">
-      <div class="stack agenda">${schedule()}${data.tasks.length ? progress() : ""}</div>
-      <div class="stack work">${data.tasks.length ? banner() + list(true) : startTasks()}</div>
+  const noSchedule = !account?.group && !data.lessons.length;
+  return `<div class="grid home-grid ${noSchedule ? "first-visit" : "planner"}">
+      <div class="stack agenda">${schedule()}</div>
+      <div class="stack work">${taskPanel()}${data.tasks.length ? syncInvite() + progress() : ""}</div>
     </div>`;
 }
 function render() {
@@ -3917,7 +3798,7 @@ function render() {
     (storageError
       ? '<p role="alert">Браузер заблокировал сохранение. Изменения действуют до закрытия страницы.</p>'
       : "") +
-    (tab === "home" || tab === "tasks" ? syncInvite() : "") +
+    (tab === "tasks" ? syncInvite() : "") +
     (tab === "home"
       ? homeScreen()
       : tab === "tasks"
@@ -3927,11 +3808,11 @@ function render() {
           progress() +
           "</aside></div>"
         : tab === "plan"
-          ? '<div class="single">' + schedule(true) + "</div>"
+          ? '<div class="single">' + schedule() + "</div>"
           : tab === "stats"
             ? '<div class="grid">' + statistics() + "</div>"
             : collection());
-  personalize();
+  polishViews();
 }
 // Keep the actual parent nodes so going back preserves the joke, focus and fields.
 let previousPanel = null;
@@ -3959,7 +3840,7 @@ dialog.addEventListener("close", () => {
 function show(html) {
   $(".toast").classList.remove("visible");
   const source = dialog.open
-    ? dialog.querySelector(".pair-detail,.detail,.settings")
+    ? dialog.querySelector(".pair-detail,.detail,.settings,.schedule-editor")
     : null;
   const content = document.createElement("template");
   content.innerHTML = html;
@@ -3977,11 +3858,13 @@ function show(html) {
         scroll: dialog.scrollTop,
       }
     : null;
-  const label = source?.matches(".pair-detail")
-    ? "К паре"
-    : source?.matches(".settings")
-      ? "В профиль"
-      : "К задаче";
+  const label = source?.matches(".schedule-editor")
+    ? "К расписанию"
+    : source?.matches(".pair-detail")
+      ? "К паре"
+      : source?.matches(".settings")
+        ? "В профиль"
+        : "К задаче";
   const back =
     previousPanel && !confirm
       ? '<button class="link panel-back" data-a="back">' +
@@ -4169,9 +4052,16 @@ function form(t, pair = false) {
       "</datalist>" +
       (pair
         ? '<div class="two">' +
-          field("type", "Тип пары", t?.type || "Лекция") +
+          field(
+            "type",
+            "Тип пары",
+            lessonKind(t?.type || "ЛК"),
+            "text",
+            'list="lesson-types"',
+          ) +
+          '<datalist id="lesson-types"><option>ЛК</option><option>ПЗ</option><option>ЛР</option></datalist>' +
           field("room", "Аудитория", t?.room) +
-          "</div>"
+          `</div><label>Преподаватель<input name="teacher" maxlength="160" placeholder="ФИО, если известно" value="${esc(t?.teacher)}"></label>`
         : "") +
       '<div class="two">' +
       field(
@@ -4286,11 +4176,12 @@ function pairDetail(l) {
          <img src="${images[image]}" alt="">
          <b>${esc(caption)}</b>
        </div>
-       <div class="pair-heading">${sy(l.subject)}<div><small>${esc(l.type)}</small><h2>${esc(l.subject)}</h2></div></div>
+       <div class="pair-heading">${sy(l.subject)}<div><small>${esc(lessonKind(l.type))}</small><h2>${esc(l.subject)}</h2></div></div>
        <p class="deadline">${icon("Clock3", 17)}${fmt(l.date)} · ${l.time} — ${l.end}</p>
+       ${l.teacher ? '<p class="deadline">' + icon("GraduationCap", 17) + esc(l.teacher) + "</p>" : ""}
        <p class="deadline">${icon("MapPin", 17)}${esc(l.room)}</p>
        ${l.mai ? '<div class="from-mai">' + icon("GraduationCap", 17) + " Расписание МАИ · " + esc(account.group) + "</div>" : ""}
-       <div class="actions"><button class="primary homework">${icon("NotebookPen", 18)} Новая задача</button>${l.mai ? "" : btn("editpair:" + l.id, "Pencil", "Изменить пару", "ib pale") + btn("droppair:" + l.id, "Trash2", "Удалить пару", "ib pale")}</div>
+       <div class="actions"><button class="primary homework new-task">${icon("Plus", 20)} Новая задача</button>${l.mai ? "" : btn("editpair:" + l.id, "Pencil", "Изменить пару", "ib pale") + btn("droppair:" + l.id, "Trash2", "Удалить пару", "ib pale")}</div>
        ${first ? '<button class="link later" data-a="meme:peng">Открыт мем «На первую пару»</button>' : ""}
      </div>`,
   );
@@ -4318,7 +4209,7 @@ dialog.addEventListener("submit", (e) => {
     a = pair ? data.lessons : data.tasks;
   for (const k in o) {
     o[k] = o[k].trim();
-    if (!o[k] && k !== "note") {
+    if (!o[k] && f.elements[k].required) {
       f.querySelector("[role=alert]").textContent =
         "Заполни поле «" + f.elements[k].parentElement.textContent + "»";
       f.elements[k].focus();
@@ -4338,19 +4229,20 @@ dialog.addEventListener("submit", (e) => {
     selectedSubject = "";
   if (pair) {
     day = o.date;
-    tab = "plan";
+    weekView = false;
+    if (tab !== "home") tab = "plan";
   } else if (!old) {
     if (tab === "plan" || tab === "memes") tab = "tasks";
     filter = "todo";
     selectedSubject = "";
-    if (tab === "home" && !pending().slice(0, 4).includes(a.at(-1)))
+    if (tab === "home" && !homeTasks().slice(0, 4).includes(a.at(-1)))
       tab = "tasks";
   }
   if (hosted && localMode && !pair && !old && !data.syncOffered) {
     data.syncOffered = true;
     showInvite = true;
     change();
-    window.scrollTo(0, 0);
+    $(".active-tasks")?.scrollIntoView({ block: "nearest" });
     return;
   }
   change(
@@ -4418,7 +4310,11 @@ document.addEventListener("click", async (e) => {
     case "nav":
       showInvite = false;
       $(".toast").classList.remove("visible");
-      if (tab === v && el.closest("nav")) {
+      if (v === "home") {
+        day = key();
+        weekView = false;
+      }
+      if (tab === v && v !== "home" && el.closest("nav")) {
         window.scrollTo(0, 0);
         return;
       }
@@ -4426,7 +4322,7 @@ document.addEventListener("click", async (e) => {
       shelfMode = "all";
       selectedSubject = "";
       filter = "todo";
-      if (tab === "home") day = key();
+
       if (tab === "stats") unlock("tiger");
       window.scrollTo(0, 0);
       break;
@@ -4438,18 +4334,22 @@ document.addEventListener("click", async (e) => {
       show(
         '<h2>К какой дате перейти?</h2><form data-cloud="dateJump">' +
           field("date", "Дата", day, "date") +
+          (day !== key() || weekView
+            ? '<button type="button" class="link" data-a="today">Сегодня</button>'
+            : "") +
           '<button class="primary">Показать пары</button></form>',
       );
       return;
     case "today":
+      if (dialog.open) dialog.close();
       day = key();
+      weekView = false;
+      break;
+    case "period":
+      weekView = v === "week";
       break;
     case "day":
-      if (tab === "home") {
-        showInvite = false;
-        tab = "plan";
-        window.scrollTo(0, 0);
-      }
+      weekView = false;
       day = v;
       break;
     case "week":
@@ -4496,6 +4396,9 @@ document.addEventListener("click", async (e) => {
       return;
     case "add":
       form();
+      return;
+    case "edit-schedule":
+      editSchedule();
       return;
     case "newpair":
       form(null, true);
@@ -4605,6 +4508,15 @@ document.addEventListener("click", async (e) => {
       return;
   }
   render();
+  if (["day", "period", "week", "today"].includes(a)) {
+    const control =
+      a === "today"
+        ? $(".days .today")
+        : document.querySelector('[data-a="' + el.dataset.a + '"]');
+    control?.focus({ preventScroll: true });
+    if (el.closest(".day-heading,.near"))
+      $(".plan").scrollIntoView({ block: "start" });
+  }
 });
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) {
@@ -4666,6 +4578,8 @@ function readLocal() {
   }
 }
 function setProfile(payload, initialTab = "home") {
+  const keepDate =
+    account?.uid === payload.account.uid && ["plan", "home"].includes(tab);
   account = payload.account;
   shelfMode = "all";
   selectedSubject = "";
@@ -4678,7 +4592,10 @@ function setProfile(payload, initialTab = "home") {
   showInvite = false;
   failed = null;
   document.body.classList.remove("signed-out");
-  if (tab !== "plan" || initialTab !== "plan") day = key();
+  if (!keepDate) {
+    day = key();
+    weekView = false;
+  }
   tab = initialTab;
   filter = "todo";
   reactionIndex.clear();
@@ -4720,6 +4637,7 @@ function openLocal(previousDemo) {
   shelfMode = "all";
   selectedSubject = "";
   day = key();
+  weekView = false;
   filter = "todo";
   reactionIndex.clear();
   if (!storageError) save();
@@ -4843,10 +4761,6 @@ window.addEventListener("beforeunload", (event) => {
 });
 function picker() {
   return `<div class="choose-group">
-    <label>Номер группы<input name="searchGroup" type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Введи номер группы" disabled></label>
-    <div class="group-results"></div>
-    <small class="group-match" role="status"></small>
-    <div class="group-divider">или выбери из списка</div>
     <div class="course-group">
       <label>Институт<select name="faculty" required disabled><option value="">Загрузка…</option></select></label>
       <label>Курс<select name="course" required disabled><option value="">Курс</option></select></label>
@@ -4888,10 +4802,8 @@ function selectOptions(
   if (names.includes(current)) sel.value = current;
 }
 async function fillGroups(form) {
-  const { faculty, course, group, searchGroup } = form.elements;
+  const { faculty, course, group } = form.elements;
   const info = form.querySelector(".group-info"),
-    results = form.querySelector(".group-results"),
-    status = form.querySelector(".group-match"),
     submit = form.querySelector(".primary"),
     error = form.querySelector(".auth-error");
   info.textContent = "Загружаем группы МАИ…";
@@ -4928,93 +4840,32 @@ async function fillGroups(form) {
       );
       showGroups(current);
     };
-    const showSelection = (current) => {
-      faculty.value = current?.fac || "";
-      showCourses(current);
-    };
-    const clearSearch = () => {
-      searchGroup.value = "";
-      results.replaceChildren();
-      status.textContent = "";
-      error.textContent = "";
-    };
-    selectOptions(faculty, unique(groups, "fac"), "Институт", null, (name) =>
-      name.replace(/^Институт №/, ""),
+    const preset = new URLSearchParams(location.search).get("group");
+    const current = account.group
+      ? groups.find(
+          (x) => x.name === account.group && x.fac === account.faculty,
+        )
+      : preset && groups.find((x) => groupKey(x.name) === groupKey(preset));
+    selectOptions(
+      faculty,
+      unique(groups, "fac"),
+      "Институт",
+      current?.fac,
+      (name) => name.replace(/^Институт №/, ""),
     );
+    showCourses(current);
     faculty.onchange = () => {
-      clearSearch();
+      error.textContent = "";
       showCourses();
     };
     course.onchange = () => {
-      clearSearch();
+      error.textContent = "";
       showGroups();
     };
     group.onchange = () => {
-      clearSearch();
+      error.textContent = "";
       submit.disabled = !group.value;
     };
-    function selectMatch(item) {
-      clearSearch();
-      searchGroup.value = item.name;
-      showSelection(item);
-      status.textContent = item.fac + " · " + item.course + " курс";
-    }
-    function search() {
-      const query = groupKey(searchGroup.value);
-      results.replaceChildren();
-      status.textContent = "";
-      error.textContent = "";
-      showSelection();
-      if (!query) return;
-      const found = groups.filter((x) => groupKey(x.name).includes(query));
-      // A Cyrillic В is sometimes entered for the Latin B in 407B.
-      const exact = found.filter((x) => groupKey(x.name) === query);
-      if (!found.length && /\dВ\d{2}$/.test(query)) {
-        const alternative = query.replace(/В(\d{2})$/, "Б$1");
-        found.push(...groups.filter((x) => groupKey(x.name) === alternative));
-      }
-      if (exact.length === 1) {
-        showSelection(exact[0]);
-        status.textContent =
-          exact[0].name +
-          " · " +
-          exact[0].fac +
-          " · " +
-          exact[0].course +
-          " курс";
-        return;
-      }
-      status.textContent = !found.length
-        ? "Такой группы нет в списке МАИ. Проверь номер или выбери из списка."
-        : found.length > 40
-          ? "Найдено групп: " +
-            found.length +
-            ". Уточни номер или выбери из списка."
-          : "Выбери свою группу";
-      for (const item of found.slice(0, 40)) {
-        const option = document.createElement("button");
-        option.type = "button";
-        option.textContent = item.name;
-        option.onclick = () => {
-          selectMatch(item);
-          submit.focus();
-        };
-        results.append(option);
-      }
-    }
-    searchGroup.disabled = false;
-    searchGroup.oninput = search;
-    const preset = new URLSearchParams(location.search).get("group");
-    if (account.group)
-      showSelection(
-        groups.find(
-          (x) => x.name === account.group && x.fac === account.faculty,
-        ),
-      );
-    else if (preset) {
-      searchGroup.value = preset;
-      search();
-    } else showSelection();
   } catch (err) {
     info.innerHTML =
       esc(err.message) +
@@ -5072,7 +4923,11 @@ async function initialize() {
   if (payload.account && !payload.account.demo) return setProfile(payload);
   openLocal(payload);
   // Cached classes are immediately usable, even if MAI is unreachable.
-  if (account.group && Date.now() / 1000 - (account.updated || 0) > 21600) {
+  if (
+    account.group &&
+    (Date.now() / 1000 - (account.updated || 0) > 21600 ||
+      data.lessons.some((l) => l.mai && l.teacher === undefined))
+  ) {
     const current = account;
     loadGuestSchedule(current)
       .catch(() => {
@@ -5083,47 +4938,6 @@ async function initialize() {
       .finally(() => {
         if (localMode && !dialog.open) render();
       });
-  }
-}
-function personalize() {
-  polishViews();
-  const plan = $(".plan");
-  if (plan && account?.group) {
-    const meta = document.createElement("button");
-    meta.className = "group-link";
-    meta.dataset.cloud = "pick";
-    meta.innerHTML =
-      icon("GraduationCap", 17) + esc(account.group) + icon("ChevronRight", 15);
-    plan.querySelector(".line, .days").after(meta);
-    if (account.warning)
-      meta.insertAdjacentHTML(
-        "afterend",
-        '<small role="alert">' + esc(account.warning) + "</small>",
-      );
-    if (tab === "plan") {
-      const dates = data.lessons
-        .filter((l) => l.mai)
-        .map((l) => l.date)
-        .sort();
-      if (dates.length && !daily(day).length) {
-        const near = dates.find((d) => d >= day) || dates.at(-1);
-        if (
-          weekStart(near) === weekStart(day) ||
-          (near === key() && plan.querySelector(".backday"))
-        )
-          return;
-        plan
-          .querySelector(".pairs")
-          .insertAdjacentHTML(
-            "afterbegin",
-            '<button class="link near" data-a="day:' +
-              near +
-              '">К занятиям · ' +
-              fmt(near) +
-              "</button>",
-          );
-      }
-    }
   }
 }
 function settings() {
@@ -5160,7 +4974,10 @@ async function handle(route, button, values = {}) {
       showInvite = false;
       await loadGuestSchedule(values);
       dialog.close();
-      if (tab !== "plan") day = key();
+      if (tab !== "plan" && tab !== "home") {
+        day = key();
+        weekView = false;
+      }
       if (tab !== "home") tab = "plan";
       render();
       toast("Расписание подключено · " + account.group);
@@ -5211,7 +5028,6 @@ document.addEventListener("submit", (e) => {
     f.querySelector(".auth-error").textContent = "Выбери группу МАИ.";
     return;
   }
-  delete values.searchGroup;
   handle(f.dataset.cloud, f.querySelector(".primary"), values);
 });
 document.addEventListener("click", (e) => {
@@ -5292,15 +5108,16 @@ document.addEventListener("submit", (e) => {
   if (e.target.dataset.cloud === "dateJump") {
     e.preventDefault();
     day = e.target.elements.date.value;
+    weekView = false;
     dialog.close();
     render();
     $(".jump").focus();
     return;
   }
 });
-function emptyTasks(home) {
-  const late = !home && filter === "late",
-    done = !home && filter === "done";
+function emptyTasks() {
+  const late = filter === "late",
+    done = filter === "done";
   const title = late
     ? "Просрочек нет"
     : done

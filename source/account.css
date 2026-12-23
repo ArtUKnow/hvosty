@@ -395,46 +395,8 @@ button:disabled {
   outline-offset: 0;
 }
 
-.group-match:empty,
-.group-results:empty,
 .auth-error:empty {
   display: none;
-}
-.group-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.group-divider::before,
-.group-divider::after {
-  content: "";
-  height: 1px;
-  background: var(--line);
-  flex: 1;
-}
-.group-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 6px;
-  max-height: 160px;
-  overflow: auto;
-  padding: 3px;
-}
-.group-results button {
-  background: var(--tint-blue);
-  color: var(--blue);
-  font-size: 14px;
-  font-weight: 750;
-  border-radius: 10px;
-  min-height: 44px;
-}
-.group-results button:hover {
-  background: #d7e4ff;
-}
-.choose-group input {
-  min-height: 48px;
 }
 .choose-group select {
   padding-inline: 10px;

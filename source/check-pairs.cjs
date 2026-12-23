@@ -1,8 +1,7 @@
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const url =
-  process.argv[2] ||
-  "file://" + require("path").resolve("dist/offline.html");
+  process.argv[2] || "file://" + require("path").resolve("dist/offline.html");
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
   try {
@@ -29,6 +28,23 @@ const url =
       await p.screenshot({ path: name + ".png" });
     };
     await p.locator('nav [data-a="nav:plan"]').click();
+    assert.deepEqual(await p.locator(".lesson-kind").allTextContents(), [
+      "ЛК",
+      "ЛР",
+      "ПЗ",
+      "ПЗ",
+    ]);
+    assert.deepEqual(
+      await p.evaluate(() =>
+        [
+          "Лабораторные работы",
+          "Лабораторная работа",
+          "Лекция, Семинар",
+          "Зачёт",
+        ].map(lessonKind),
+      ),
+      ["ЛР", "ЛР", "ЛК, ПЗ", "Зачёт"],
+    );
     for (const i of [0, 1, 2, 3]) {
       const msg = await open(i);
       console.log(i, msg);
@@ -61,6 +77,7 @@ const url =
     assert((await open(0)).includes("петухи"));
     await close();
     const add = async (start, end) => {
+      await p.click(".edit-schedule");
       await p.locator('[data-a="newpair"]').click();
       for (const [k, v] of Object.entries({
         time: start,

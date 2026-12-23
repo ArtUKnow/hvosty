@@ -172,7 +172,7 @@ const output = process.argv[3];
     }
     await p.setViewportSize({ width: 390, height: 844 });
     assert.deepEqual(await p.locator("nav .nav-label").allTextContents(), [
-      "Сегодня",
+      "Главная",
       "Задачи",
       "Пары",
       "Итоги",
@@ -190,14 +190,13 @@ const output = process.argv[3];
       await p.locator(".plan [data-a=newpair], .day-heading").count(),
       0,
     );
+    const calendarY = (await p.locator(".days").boundingBox()).y;
     await click(".days button:not(.today)");
     assert.equal(await p.locator(".days .chosen:not(.today)").count(), 1);
     assert.equal(await p.locator(".days [aria-current=date]").count(), 1);
-    assert.equal(
-      await p.locator(".plan h2, .plan .empty, [data-a=newpair]").count(),
-      0,
-    );
-    await a("today");
+    assert.equal(await p.locator(".plan .empty, [data-a=newpair]").count(), 0);
+    assert.equal((await p.locator(".days").boundingBox()).y, calendarY);
+    await click(".days .today");
     await a("week:7");
     assert.equal(await p.locator(".days [aria-current=date]").count(), 0);
     const chosen = p.locator(".days [aria-pressed=true]");
@@ -212,6 +211,7 @@ const output = process.argv[3];
       "underline",
     );
     await shot("next-week");
+    await click(".jump");
     await a("today");
     assert.equal(
       await p.locator(".days [aria-current=date][aria-pressed=true]").count(),
@@ -225,10 +225,11 @@ const output = process.argv[3];
     await click("dialog form .primary");
     await p.waitForSelector(".sync-invite");
     await click("[data-cloud=later]");
+    assert.equal(await p.locator(".banner").count(), 0);
     await shot("task");
     await p.reload({ timeout: 45000 });
     await p.waitForSelector(".home-grid");
-    assert.equal(await p.innerText(".hero-task"), "Моя задача");
+    assert.equal(await p.innerText(".task-rows .tname b"), "Моя задача");
     assert.equal(await p.locator(".sync-invite").count(), 0);
     await p.setViewportSize({ width: 320, height: 680 });
     await a("settings");
@@ -239,35 +240,29 @@ const output = process.argv[3];
     );
     await a("close");
     await click(".group-link");
-    await p.waitForSelector("[name=searchGroup]:enabled");
+    await p.waitForSelector("[name=faculty]:enabled");
+    assert.equal(await p.locator("[name=searchGroup]").count(), 0);
     assert.equal(await p.inputValue("[name=faculty]"), "");
-    assert.equal(await p.inputValue("[name=group]"), "");
-    await p.fill("[name=searchGroup]", "407");
-    assert((await p.locator(".group-results button").count()) > 1);
-    assert(await p.isDisabled("dialog .primary"));
-    await p
-      .locator(".group-results button", { hasText: "М8О-407Б-23" })
-      .click();
-    assert.equal(await p.inputValue("[name=group]"), "М8О-407Б-23");
-    await p.fill("[name=searchGroup]", "M8O 407B 23");
-    assert.equal(await p.inputValue("[name=group]"), "М8О-407Б-23");
-    assert.equal(await p.inputValue("[name=course]"), "4");
-    assert.equal(await p.inputValue("[name=faculty]"), "Институт №8");
-    await p.fill("[name=searchGroup]", "99999999");
-    assert.equal(await p.inputValue("[name=group]"), "");
+    assert(await p.isDisabled("[name=course]"));
+    assert(await p.isDisabled("[name=group]"));
     assert(await p.isDisabled("dialog .primary"));
     await p.selectOption("[name=faculty]", { label: "8" });
     await p.selectOption("[name=course]", { label: "4" });
     await p.selectOption("[name=group]", { label: "М8О-407Б-23" });
-    assert.equal(await p.inputValue("[name=searchGroup]"), "");
     await shot("group");
     await click("dialog .primary");
-    await p
-      .locator(".home-grid .group-link", { hasText: "М8О-407Б-23" })
-      .waitFor();
+    await p.waitForSelector(".home-grid .edit-schedule");
+    assert.equal(
+      await p.locator(".plan .group-link,.plan [data-a=newpair]").count(),
+      0,
+    );
+    assert.equal(await p.evaluate(() => account.group), "М8О-407Б-23");
+    assert.equal(
+      await p.evaluate(() => weekLabel("2026-12-31")),
+      "28.12 – 03.01",
+    );
     assert.equal(await p.evaluate(() => data.tasks.length), 1);
     assert(await p.evaluate(() => data.lessons.some((l) => l.mai)));
-    await a("nav:plan");
     if (!(await p.locator(".lesson").count())) {
       const date = await p.evaluate(() => spotlight().date);
       await click(".jump");
@@ -275,6 +270,95 @@ const output = process.argv[3];
       await click("dialog form .primary");
     }
     assert.equal(await p.locator(".blank-agenda").count(), 0);
+    const date = await p.evaluate(() => day);
+    const rows = await p.locator(".home-grid .slot.lesson").allTextContents();
+    assert(rows.length > 0);
+    await p.setViewportSize({ width: 1440, height: 900 });
+    const plan = await p.locator(".plan").boundingBox();
+    assert(Math.abs(plan.x + plan.width / 2 - 720) < 1);
+    assert(
+      (await p.locator(".start-tasks").boundingBox()).width < plan.width / 2,
+    );
+    const weekday = await p.locator(".days").boundingBox();
+    const month = await p.innerText(".jump");
+    assert.equal(month, await p.evaluate(() => monthLabel(day)));
+    assert.equal(await p.evaluate(() => monthLabel("2026-12-23")), "Декабрь");
+    assert.match(await p.evaluate(() => monthLabel("2026-12-31")), /^Дек.*янв/);
+    const toggle = await p.locator(".period").boundingBox();
+    const jump = await p.locator(".jump").boundingBox();
+    const title = await p.locator(".plan h2").boundingBox();
+    assert(title.x + title.width <= jump.x && jump.x + jump.width <= toggle.x);
+    assert(
+      Math.abs(jump.y + jump.height / 2 - toggle.y - toggle.height / 2) < 1,
+    );
+    assert(weekday.y - toggle.y - toggle.height < 20);
+    const edit = await p.locator(".edit-schedule").boundingBox();
+    assert(Math.abs(edit.x + edit.width - weekday.x - weekday.width) < 1);
+    assert(plan.y + plan.height - edit.y - edit.height < 14);
+    assert.equal(
+      await p
+        .locator(".edit-schedule")
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)",
+    );
+    assert(!(await p.innerText(".plan")).includes("Сейчас"));
+    await a("period:week");
+    assert.deepEqual(await p.locator(".days").boundingBox(), weekday);
+    assert.equal(await p.innerText(".jump"), month);
+    assert.equal(await p.locator(".week-day").count(), 7);
+    assert.equal(
+      await p.locator(".lesson-kind").count(),
+      await p.locator(".lesson").count(),
+    );
+    assert(
+      await p.evaluate(() =>
+        [...document.querySelectorAll(".lesson")].every((row) => {
+          const l = data.lessons.find((l) => "pair:" + l.id === row.dataset.a);
+          return (
+            row.querySelector(".lesson-kind").textContent ===
+              lessonKind(l.type) &&
+            (row.querySelector(".lesson-info small")?.textContent || "") ===
+              l.teacher
+          );
+        }),
+      ),
+    );
+    for (const width of [320, 390, 768, 820, 1440]) {
+      await p.setViewportSize({ width, height: 844 });
+      await shot("week-" + width);
+      const strip = await p.locator(".days").boundingBox();
+      const left = await p.locator('[data-a="week:-7"]').boundingBox();
+      const right = await p.locator('[data-a="week:7"]').boundingBox();
+      assert.equal(left.y, strip.y);
+      assert.equal(right.y, strip.y);
+      assert.equal(left.x + left.width, strip.x);
+      assert.equal(strip.x + strip.width, right.x);
+      assert(left.width >= 24 && right.width >= 24);
+      assert(
+        await p.evaluate(() =>
+          [
+            ...document.querySelectorAll(".plan,.slot,.room,.lesson-info"),
+          ].every((el) => el.scrollWidth <= el.clientWidth + 1),
+        ),
+      );
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await a("week:7");
+    assert.equal(
+      await p.evaluate(() => day),
+      await p.evaluate((d) => shift(7, d), date),
+    );
+    await a("week:-7");
+    await click(".days [data-a='day:" + date + "']");
+    assert.deepEqual(
+      await p.locator(".home-grid .slot.lesson").allTextContents(),
+      rows,
+    );
+    await a("nav:plan");
+    assert.deepEqual(
+      await p.locator(".single .slot.lesson").allTextContents(),
+      rows,
+    );
     assert.equal(
       await p.locator(".lesson .room").first().innerText(),
       await p.evaluate(() => daily(day)[0].room),
@@ -305,6 +389,7 @@ const output = process.argv[3];
     await click("dialog form .primary");
     assert.equal(await p.evaluate(() => day), target);
     await shot("plan");
+    await a("edit-schedule");
     await a("newpair");
     await shot("newpair");
     await a("close");
@@ -334,7 +419,7 @@ const output = process.argv[3];
     assert.equal(await p.evaluate(() => data.tasks.length), 2);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS guest, instant home, persistence, group search, MAI, homework, filters, date, locked meme, reload",
+      "PASS guest, instant home, persistence, group selection, MAI, day/week, homework, filters, date, locked meme, reload",
     );
   } finally {
     await b.close();

@@ -15,15 +15,16 @@ document.addEventListener("submit", (e) => {
   if (e.target.dataset.cloud === "dateJump") {
     e.preventDefault();
     day = e.target.elements.date.value;
+    weekView = false;
     dialog.close();
     render();
     $(".jump").focus();
     return;
   }
 });
-function emptyTasks(home) {
-  const late = !home && filter === "late",
-    done = !home && filter === "done";
+function emptyTasks() {
+  const late = filter === "late",
+    done = filter === "done";
   const title = late
     ? "Просрочек нет"
     : done

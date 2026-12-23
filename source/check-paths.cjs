@@ -63,7 +63,7 @@ const baseline = process.argv[4];
         await survey("step3");
         await g("next");
       } else await require("./test-fixture.cjs")(p);
-      await p.waitForSelector(".banner");
+      await p.waitForSelector(old ? ".banner" : ".task-rows");
       await survey("home390");
       await shot("home390");
       await p.setViewportSize({ width: 1440, height: 940 });
@@ -138,7 +138,7 @@ const baseline = process.argv[4];
         await a("nav:home");
         await p.setViewportSize({ width: 390, height: 844 });
         for (let n = 0; n < 4; n++) {
-          await click(".lead-done");
+          await click(".task-rows .tick");
           await a("close");
         }
         await survey("all-done");

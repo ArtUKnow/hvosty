@@ -42,19 +42,36 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     await p.click('[data-a="week:7"]');
     const chosenDate = await p.evaluate(() => day);
     await p.click(".group-link");
-    await p.fill("[name=searchGroup]", "M8O 407B 23");
+    await p.waitForSelector("[name=faculty]:enabled");
+    await p.selectOption("[name=faculty]", { label: "8" });
+    await p.selectOption("[name=course]", { label: "4" });
+    await p.selectOption("[name=group]", { label: "М8О-407Б-23" });
     await submit();
-    await p.locator(".group-link", { hasText: "М8О-407Б-23" }).waitFor();
+    await p.click(".edit-schedule");
+    await p
+      .locator("dialog [data-cloud=pick]", { hasText: "М8О-407Б-23" })
+      .click();
+    await p.waitForSelector("[name=group]:enabled");
+    assert.equal(await p.inputValue("[name=group]"), "М8О-407Б-23");
+    await p.click("dialog [data-a=back]");
     assert.equal(await p.evaluate(() => day), chosenDate);
     await p.click("[data-a=newpair]");
     assert.equal(await p.inputValue("dialog [name=date]"), chosenDate);
     await p.fill("[name=subject]", "Математика");
     await p.fill("[name=room]", "Личная пара");
+    await p.fill("[name=teacher]", "Иванов Иван Иванович");
+    await p.fill("[name=type]", "Семинар");
     await submit();
+    const personal = p.locator(".lesson", { hasText: "Личная пара" });
+    assert.equal(await personal.locator(".lesson-kind").innerText(), "ПЗ");
+    assert.equal(
+      await personal.locator(".lesson-info small").innerText(),
+      "Иванов Иван Иванович",
+    );
     await p.click('[data-a="nav:home"]');
     await add("Задание до регистрации");
     await p.waitForSelector(".sync-invite");
-    await p.click(".lead-done");
+    await p.click(".task-rows .tick");
     await p.click("dialog .cross");
     const before = await p.evaluate(() => personalState());
     const maiCount = await p.evaluate(
@@ -78,7 +95,7 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     await credentials();
     await p.waitForSelector(".auth-error:not(:empty)");
     await p.click(".auth-back");
-    assert.equal(await p.innerText(".hero-task"), "Запись гостя");
+    assert.equal(await p.innerText(".task-rows .tname b"), "Запись гостя");
     await p.click(".sign-in");
     await credentials();
     await p.waitForSelector(".avatar");
@@ -88,10 +105,10 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     assert.equal(await p.evaluate(() => failed), null);
     await p.reload();
     await p.waitForSelector(".avatar");
-    assert.equal(await p.innerText(".hero-task"), "Задание аккаунта");
+    assert.equal(await p.innerText(".task-rows .tname b"), "Задание аккаунта");
     assert.equal(await q.evaluate(() => data.tasks.length), 0);
     await logout();
-    assert.equal(await p.innerText(".hero-task"), "Запись гостя");
+    assert.equal(await p.innerText(".task-rows .tname b"), "Запись гостя");
     assert.deepEqual(errors, []);
     console.log(
       "PASS guest, MAI, registration, transfer, duplicate login, account isolation, persistence, logout",

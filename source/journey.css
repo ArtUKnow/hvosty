@@ -11,7 +11,6 @@ body {
 dialog {
   border-radius: 20px;
 }
-.banner,
 .progress {
   border-radius: 20px;
 }
@@ -60,16 +59,6 @@ small,
   background: var(--marker);
   border-radius: 50% 50% 0 0;
 }
-.lesson i {
-  background: #cbd4e4;
-  width: 3px;
-}
-.lesson.live i {
-  background: var(--blue);
-}
-.lesson.live strong {
-  color: var(--blue);
-}
 .row[hidden],
 .tile[hidden],
 .shelf-empty[hidden] {
@@ -103,16 +92,6 @@ textarea:focus-visible {
 }
 .print.inked {
   color: var(--blue);
-}
-.jump:hover {
-  color: var(--blue);
-}
-.jump {
-  font-size: inherit;
-  color: var(--ink);
-  text-transform: capitalize;
-  min-height: 40px;
-  text-align: left;
 }
 .days button {
   position: relative;
@@ -297,19 +276,12 @@ textarea:focus-visible {
   }
 }
 @media (max-width: 360px) {
-  .jump {
-    font-size: 13px;
-  }
-
   .shortcuts {
     gap: 10px;
   }
   .shortcuts button {
     font-size: 12px;
   }
-}
-.jump {
-  text-transform: none;
 }
 .empty {
   text-align: center;
@@ -369,34 +341,6 @@ header .logo {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.lead-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.lead-actions .primary {
-  min-height: 44px;
-  gap: 12px;
-}
-.lead-done {
-  height: 44px;
-  width: 44px;
-  margin: 0;
-  color: #fff;
-  border: 1.5px solid white;
-  border-radius: 10px;
-}
-.lead-done:hover {
-  background: #fff;
-  color: var(--blue);
-}
-.lead-done .icon {
-  stroke-width: 2.5;
-}
-.only-task {
-  display: flex;
-  justify-content: center;
-}
 .more-tasks {
   margin-top: 12px;
 }
@@ -452,8 +396,10 @@ dialog .actions button:not(.ib) {
 dialog .actions .homework {
   padding-inline: 10px;
 }
-dialog .actions .homework .icon {
-  display: none;
+@media (max-width: 380px) {
+  dialog .actions .homework:not(:only-child) .icon {
+    display: none;
+  }
 }
 .reaction .caption {
   min-height: 44px;
@@ -466,34 +412,17 @@ dialog .actions .ib[data-a^="remove"]:hover {
 dialog .actions:has(.danger) .secondary {
   color: var(--ink);
 }
-.month .ib,
 .days button,
 .group-link,
-.jump,
 .filters button {
   min-height: 44px;
 }
-.month .ib {
-  width: 44px;
-}
-@media (max-width: 800px) {
-}
 @media (max-width: 430px) {
-  .lead-actions {
-    gap: 8px;
-  }
-  .lead-actions .primary {
-    padding-inline: 12px;
-    gap: 6px;
-  }
   .actions .primary {
     padding-inline: 8px;
   }
 }
 @media (max-width: 360px) {
-  .lead-actions .primary .icon {
-    display: none;
-  }
   dialog .actions {
     gap: 6px;
   }
@@ -678,20 +607,6 @@ nav [aria-current] .nav-label:before {
   }
 }
 
-.lead-actions .primary:has(.task-word) {
-  gap: 0;
-}
-.lead-actions .task-word {
-  margin-left: 0.27em;
-}
-.lead-actions .task-word + .icon {
-  margin-left: 10px;
-}
-@media (max-width: 950px) {
-  .lead-actions .task-word {
-    display: none;
-  }
-}
 @media (max-width: 800px) {
   html {
     scroll-padding-bottom: calc(102px + env(safe-area-inset-bottom));
@@ -719,84 +634,368 @@ nav [aria-current] .nav-label:before {
   }
 }
 
-.home-grid .plan .line {
-  gap: 8px;
-  flex-wrap: wrap;
+/* Shared schedule and sidebar */
+.plan .line {
+  gap: 6px;
 }
-.home-grid .lesson {
-  min-height: 68px;
-  padding-block: 10px;
-  gap: 12px;
+.jump {
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 750;
+  min-height: 44px;
+  margin-block: -12px;
+  white-space: nowrap;
 }
-.home-grid .lesson.live {
-  background: var(--tint-blue);
+.jump:hover,
+.week-arrow:hover {
+  color: var(--blue);
+}
+.week-strip {
+  display: grid;
+  grid-template-columns: var(--arrow) minmax(0, 1fr) var(--arrow);
+  align-items: center;
+  margin-inline: calc(-1 * var(--inset));
+  margin-block: 20px 12px;
+}
+.week-arrow {
+  width: 100%;
+  height: 100%;
+  color: var(--muted);
+  border-radius: 10px;
+}
+.week-arrow:focus-visible {
+  outline-offset: -3px;
+}
+.period {
+  display: flex;
+  align-items: center;
+  width: 168px;
+  flex: none;
+  padding: 3px;
+  background: var(--calendar-bg);
   border-radius: 12px;
+  margin-block: -5px;
+}
+.period button {
+  flex: auto;
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.edit-schedule {
+  display: flex;
+  margin-left: auto;
+  min-height: 40px;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--blue);
+  font-weight: 750;
+}
+.edit-schedule:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.schedule-editor .account-row {
+  min-height: 62px;
+  gap: 12px;
+  font-weight: 750;
+}
+.schedule-editor h3 {
+  font: 750 14px/1.45 Manrope;
+  color: var(--muted);
+  margin: 18px 0 8px;
+}
+.own-lesson {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+  font-size: 15px;
+}
+.own-lesson span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.own-lesson .ib {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.period [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #19223821;
+  color: var(--blue);
+}
+.period button:hover {
+  color: var(--blue);
+}
+.plan .pairs {
+  margin: 0 0 4px;
+  border: 0;
+  padding: 0;
+}
+.week-day + .week-day {
+  margin-top: 12px;
+}
+.day-heading {
+  background: var(--calendar-bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 10px;
+  padding-inline: 14px;
+  gap: 8px;
+}
+.day-heading button {
+  display: block;
+  text-align: left;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.day-heading button::first-letter {
+  text-transform: uppercase;
+}
+.day-heading .icon {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.day-heading button:hover {
+  color: var(--blue);
+}
+.plan .slot.lesson {
+  width: 100%;
+  min-height: 62px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.lesson.live {
+  background: var(--tint-blue);
+  border-radius: 10px;
   box-shadow:
     6px 0 var(--tint-blue),
     -6px 0 var(--tint-blue);
 }
-.home-grid .lesson.live .time b {
+.lesson.live .time b {
   color: var(--blue);
 }
-.home-grid .lesson .room {
+.lesson .room {
+  font-size: 14px;
   font-weight: 800;
-  color: var(--ink);
 }
-.home-grid .pairs {
-  margin-top: 5px;
+.lesson-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.lesson-name b {
+  font-size: 16px;
+}
+.lesson-kind {
+  font-size: 13px;
+  font-weight: 750;
+}
+.lesson-kind {
+  color: var(--muted);
+}
+.lesson-info small {
+  margin-top: 3px;
+}
+.plan .days {
+  background: var(--calendar-bg);
+  border-radius: 15px;
+}
+
+.plan .slot-head,
+.plan .slot {
+  column-gap: 18px;
+}
+.plan .slot .time {
+  min-width: 0;
+}
+.plan .slot-head > :last-child,
+.plan .slot > :last-child {
+  text-align: center;
+}
+@container (max-width: 540px) {
+  .period {
+    width: 138px;
+  }
+  .period button,
+  .edit-schedule {
+    font-size: 13px;
+  }
+  .jump {
+    font-size: 15px;
+  }
+}
+@container (max-width: 460px) {
+  .plan:not(.start-plan) .line {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    gap: 2px 6px;
+  }
+  .plan:not(.start-plan) .jump {
+    grid-area: 2/1;
+    justify-self: start;
+    padding-inline: 6px;
+    margin: 0 0 -4px -6px;
+    min-height: 26px;
+    font-size: 14px;
+  }
+  .period {
+    grid-area: 1/2/3/3;
+    margin: 0;
+  }
+  .plan:not(.start-plan) .week-strip {
+    margin-top: 12px;
+  }
+  .plan .lesson-info small {
+    line-height: 1.3;
+  }
+  .plan .slot.lesson {
+    padding-block: 5px;
+  }
+  .plan .pairs {
+    margin-bottom: 0;
+  }
+  .plan .slot-head,
+  .plan .slot {
+    column-gap: 9px;
+  }
+  .lesson-name b {
+    font-size: 15px;
+  }
+  .lesson-info small,
+  .lesson .room {
+    font-size: 13px;
+  }
+}
+@container (max-width: 360px) {
+  .period {
+    width: 120px;
+  }
+  .jump {
+    font-size: 14px;
+  }
+  .plan .slot-head,
+  .plan .slot {
+    column-gap: 7px;
+    grid-template-columns: 46px minmax(0, 1fr) 21%;
+  }
+  .plan .slot .time {
+    width: 46px;
+  }
+  .lesson-name b {
+    font-size: 14px;
+  }
+  .lesson-kind {
+    font-size: 12px;
+  }
+}
+@container (max-width: 311px) {
+  .period {
+    width: 112px;
+  }
 }
 @media (min-width: 801px) {
   .home-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 1fr) clamp(282px, 30vw, 320px);
   }
-  .home-grid .banner {
-    padding: clamp(18px, 2vw, 28px);
+
+  :is(.start-tasks, .tasks) h2 {
+    align-self: flex-start;
   }
-  .home-grid .lead h1 {
-    font-size: clamp(25px, 2.7vw, 39px);
+  .home-grid .start-tasks {
+    align-items: center;
   }
-  .home-grid .lead p {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .home-grid .lead .hero-task,
-  .home-grid .lead .subj {
-    display: block;
-  }
-  .home-grid .lead .dot {
-    display: none;
-  }
-  .home-grid .lead .task-word {
-    display: none;
-  }
-  .home-grid .lead .eyebrow {
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .home-grid .row .task {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 3px 12px;
-  }
-  .home-grid .row .subject {
-    grid-row: span 2;
-  }
-  .home-grid .row .due {
-    grid-column: 2;
-    margin: 0;
+  .planner .work:has(.task-hint) {
+    position: sticky;
+    top: 24px;
   }
 }
-@media (max-width: 800px) {
-  .home-grid .agenda {
-    display: contents;
+.task-rows {
+  width: 100%;
+}
+.task-rows .row {
+  gap: 6px;
+}
+.task-rows .tick {
+  margin-right: 0;
+}
+.task-rows .task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 8px;
+  padding: 13px 0;
+}
+.task-rows .task .subject {
+  grid-row: span 2;
+  width: 28px;
+  height: 30px;
+}
+.task-rows .row b {
+  font-size: 16px;
+}
+.task-rows .row small {
+  font-size: 14px;
+  margin-top: 2px;
+}
+.task-rows .due {
+  max-width: none;
+  grid-column: 2;
+  margin: 0;
+  font-size: 13px;
+}
+.task-rows .more-tasks {
+  min-height: 44px;
+  margin: 0;
+}
+.tasks-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.work .sync-invite {
+  position: relative;
+  display: block;
+  padding: 14px 40px 10px 18px;
+  margin: 0;
+}
+.work .sync-invite .ib {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+}
+.work .sync-invite .link {
+  margin: 0;
+}
+.progress-cat {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  height: 100%;
+  width: 37%;
+}
+.progress-cat img {
+  width: 100%;
+  right: 0;
+  bottom: -10%;
+}
+@container (max-width:270px) {
+  .task-rows .task .subject {
+    display: none;
   }
-  .home-grid .progress {
-    order: 1;
+  .task-rows .task {
+    grid-template-columns: 1fr;
   }
-  .home-grid .lesson {
-    gap: 10px;
-    min-height: 64px;
-    padding-block: 9px;
+  .task-rows .due {
+    grid-column: 1;
   }
 }
 
@@ -874,48 +1073,18 @@ nav [aria-current] .nav-label:before {
     padding: 0 6px;
   }
 }
-.jump span:first-of-type:first-letter {
-  text-transform: uppercase;
-}
-.jump span:last-child {
-  display: none;
-}
-.single .month > div {
-  gap: 4px;
-}
-.single .month {
-  margin: 0 0 12px;
-}
-.single .plan {
-  padding-block: 18px 24px;
-}
-.single .days {
-  margin-bottom: 10px;
-}
-.single .pairs {
-  margin-top: 4px;
-}
-.single .add-pair {
-  margin-top: 18px;
-  background: var(--tint-blue);
-  color: var(--blue);
-}
-.single .group-link.primary {
-  margin: 24px auto 0;
-}
 /* Shared actions in the timetable and task cards. */
 .plan .group-link.primary,
 .new-task,
-.home-grid .add-pair {
+.plan .add-pair {
   justify-content: center;
   gap: 8px;
   color: white;
   font-weight: 800;
   min-height: 48px;
 }
-.home-grid .plan > .primary,
-.start-tasks .new-task,
-.only-task .new-task {
+.plan > .primary,
+.new-task {
   display: flex;
   width: 200px;
   font-size: 15px;
@@ -925,45 +1094,52 @@ nav [aria-current] .nav-label:before {
   stroke-width: 2.25;
   transform: scale(1.1);
 }
-.home-grid .plan > .primary {
+.plan > .primary {
   margin: 0 auto;
 }
-:is(.plan, .start-tasks, .tasks, .only-task) .primary:focus-visible {
+:is(.plan, .start-tasks, .tasks) .primary:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
-:is(.plan, .start-tasks, .tasks, .only-task) .primary:active {
+:is(.plan, .start-tasks, .tasks) .primary:active {
   background: #0b2b7c;
   transform: scale(0.98);
 }
 
-.home-grid .plan,
+.plan.card,
 .home-grid .start-tasks {
-  padding: clamp(20px, 2.1vw, 30px);
+  --inset: clamp(20px, 2.1vw, 30px);
+  padding: var(--inset);
+}
+.plan.card {
+  --arrow: max(26px, var(--inset));
+}
+.plan.card:not(.start-plan) {
+  padding-bottom: 10px;
 }
 @media (max-width: 800px) {
-  .home-grid .plan > .primary,
-  .start-tasks .new-task,
-  .only-task .new-task {
+  .plan > .primary,
+  .new-task {
     width: 180px;
     font-size: 14px;
     margin-inline: 0;
   }
 }
 
-.home-grid .plan h2,
-.start-tasks h2 {
+.plan h2,
+:is(.start-tasks, .tasks) h2 {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: clamp(20px, 1.8vw, 26px);
 }
-.home-grid h2 .icon {
+.plan h2 .icon,
+:is(.start-tasks, .tasks) h2 .icon {
   width: 1.28em;
   height: 1.28em;
   transform: rotate(-7deg);
 }
-.home-grid .plan .line h2 {
+:is(.plan, .tasks) .line h2 {
   flex: none;
   white-space: nowrap;
 }
@@ -972,11 +1148,6 @@ nav [aria-current] .nav-label:before {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-}
-.home-grid .start-plan .days {
-  margin: 20px 0 12px;
-  background: var(--calendar-bg);
-  border-radius: 15px;
 }
 .blank-agenda {
   margin-bottom: 18px;
@@ -1028,75 +1199,6 @@ nav [aria-current] .nav-label:before {
 }
 .plan {
   container-type: inline-size;
-}
-.home-grid .plan .line small {
-  font-weight: 750;
-  text-align: right;
-  line-height: 1.25;
-}
-.home-grid .plan .line small span {
-  white-space: nowrap;
-}
-.lesson-info {
-  flex: 1;
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) fit-content(32%);
-  column-gap: 12px;
-}
-.lesson-info small {
-  grid-column: 1;
-}
-.plan .lesson .room {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  font-weight: 800;
-  font-size: 14px;
-  text-align: right;
-}
-@container (max-width: 375px) {
-  .home-grid .plan .line {
-    flex-wrap: nowrap;
-  }
-  .home-grid .plan .line small {
-    font-size: 13px;
-  }
-  .home-grid .plan .line small span {
-    display: block;
-  }
-  .plan .lesson {
-    gap: 7px;
-  }
-  .lesson-info {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 8px;
-    row-gap: 4px;
-  }
-  .lesson-info b {
-    width: 100%;
-  }
-  .lesson-info small {
-    margin-top: 0;
-    font-size: 13px;
-  }
-  .lesson-info .room {
-    margin-left: auto;
-  }
-}
-@container (max-width: 285px) {
-  .plan .lesson {
-    gap: 5px;
-  }
-  .plan .lesson .time {
-    width: 44px;
-  }
-  .lesson-info b {
-    font-size: 15px;
-  }
-}
-.plan .lesson + .lesson {
-  border-top: 1px solid var(--line);
 }
 .start-tasks {
   container-type: inline-size;
@@ -1151,24 +1253,28 @@ nav [aria-current] .nav-label:before {
   top: 13.33%;
   color: var(--blue);
 }
-.single .add-pair:hover {
-  background: #d6e3fc;
+/* Держим середину таблицы на оси экрана, пока справа хватает места для задач. */
+@media (min-width: 1100px) {
+  main:has(> .planner) {
+    max-width: 1534px;
+  }
+  .planner {
+    --rail: calc(320px + var(--gap));
+    width: min(100%, max(620px + var(--rail), 100% - var(--rail)));
+    margin-left: auto;
+  }
 }
 @media (min-width: 801px) {
   .home-grid.first-visit {
     grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
     align-items: stretch;
   }
-  .first-visit .start-tasks {
+  .first-visit .start-tasks:has(.task-hint) {
     height: 100%;
-    align-items: center;
-  }
-  .first-visit .start-tasks h2 {
-    align-self: flex-start;
   }
 }
 @media (max-width: 800px) {
-  .home-grid .plan,
+  .plan.card,
   .home-grid .start-tasks {
     padding-block: 16px;
   }
@@ -1192,8 +1298,8 @@ nav [aria-current] .nav-label:before {
   .start-cat {
     width: min(35%, 108px);
   }
-  .home-grid .start-plan .days {
-    margin: 16px 0 8px;
+  .week-strip {
+    margin-block: 12px 8px;
   }
   .blank-agenda {
     margin-bottom: 12px;
@@ -1204,58 +1310,44 @@ nav [aria-current] .nav-label:before {
   }
 }
 @media (max-width: 520px) {
-  .jump span:first-of-type {
-    display: none;
-  }
-  .jump span:last-child {
-    display: block;
-  }
-  .jump {
-    gap: 5px;
-  }
-  .home-grid .plan,
+  .plan.card,
   .home-grid .start-tasks {
-    padding-inline: 16px;
+    --inset: 16px;
   }
-  .home-grid .plan h2,
-  .start-tasks h2 {
+  .plan h2,
+  :is(.start-tasks, .tasks) h2 {
     gap: 8px;
     font-size: 19px;
   }
-  .home-grid .plan .line small {
-    font-size: 13px;
-  }
+
   .plan .lesson .room {
     font-size: 13px;
   }
 }
 @media (max-width: 360px) {
-  .home-grid .plan,
-  .home-grid .start-tasks {
-    padding-inline: 12px;
+  .plan.card,
+  .home-grid .start-tasks,
+  .tasks.card {
+    --inset: 12px;
+    padding-inline: var(--inset);
   }
-  .home-grid .plan > .primary,
-  .start-tasks .new-task,
-  .only-task .new-task {
+  .plan > .primary,
+  .new-task {
     width: 160px;
     font-size: 13px;
   }
-  .home-grid .plan h2,
-  .start-tasks h2 {
+  .plan h2,
+  :is(.start-tasks, .tasks) h2 {
     font-size: 16px;
     gap: 6px;
   }
-  .home-grid .plan .line small {
-    font-size: 12px;
-  }
-  .plan .group-link.primary,
-  .backday {
+
+  .plan .group-link.primary {
     font-size: 13px;
   }
 
   .tasks .line .primary {
     padding-inline: 8px;
-    gap: 4px;
   }
 }
 @media (max-height: 831px) and (max-width: 800px) {
@@ -1270,7 +1362,7 @@ nav [aria-current] .nav-label:before {
   }
 }
 @media (max-height: 779px) and (max-width: 800px) {
-  .home-grid .plan,
+  .plan.card,
   .home-grid .start-tasks {
     padding-block: 12px;
   }
@@ -1285,8 +1377,8 @@ nav [aria-current] .nav-label:before {
   .task-hint strong {
     display: none;
   }
-  .home-grid .start-plan .days {
-    margin: 10px 0 4px;
+  .week-strip {
+    margin-block: 12px 4px;
   }
   .start-cat {
     width: 76px;
@@ -1300,18 +1392,11 @@ nav [aria-current] .nav-label:before {
     padding: 2px 0 4px;
     font-size: 12px;
   }
-  .plan .slot .time {
-    grid-template-columns: 1fr 12px 1fr;
-    align-items: center;
-    width: auto;
+  .blank-agenda .slot {
+    padding: 2px 0;
   }
-  .slot-head,
-  .slot {
-    grid-template-columns: 90px 1fr 22%;
-    column-gap: 12px;
-  }
-  .slot-head > :first-child {
-    text-align: left;
+  .time-separator {
+    line-height: 0.6;
   }
   .slot .time b,
   .slot .time small {
@@ -1323,7 +1408,13 @@ nav [aria-current] .nav-label:before {
   }
 }
 @media (max-height: 610px) and (max-width: 800px) {
-  .slot:last-of-type {
+  main {
+    padding-top: 10px;
+  }
+  .home-grid {
+    gap: 10px;
+  }
+  .blank-agenda .slot:last-of-type {
     display: none;
   }
 }

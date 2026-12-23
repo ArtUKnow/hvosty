@@ -100,10 +100,12 @@ def classes(src, group):
                 def hm(k):
                     return datetime.strptime(info[k], '%H:%M:%S').strftime('%H:%M')
                 room = ', '.join(filter(None, info['room'].values()))
+                names = (info.get('lector') or {}).values()
+                teacher = ', '.join(dict.fromkeys(name.strip() for name in names if name and name.strip()))
                 kind = ', '.join(kinds.get(k,k) for k,v in info['type'].items() if v)
                 rows.append(dict(id='mai-'+str(len(rows)), date=date, time=hm('time_start'),
                                  end=hm('time_end'), subject=subject, type=kind or 'Занятие',
-                                 room=room or 'Аудитория не указана', mai=True))
+                                 room=room or 'Аудитория не указана', teacher=teacher, mai=True))
     if not rows:
         raise ValueError('No published classes')
     return rows
@@ -113,7 +115,10 @@ def mai(group='', refresh=False):
     key = group or 'groups'
     old = g.db.execute('SELECT * FROM cache WHERE key=?',(key,)).fetchone()
     if old and g.now - old['fetched'] < (180 if refresh else 21600):
-        return json.loads(old['value']),old['fetched'],None
+        cached = json.loads(old['value'])
+        # Refresh earlier schedules once to include lecturer names.
+        if not group or all('teacher' in lesson for lesson in cached):
+            return cached,old['fetched'],None
     # Public MAI file naming convention.
     name = hashlib.md5(group.encode(), usedforsecurity=False).hexdigest() if group else 'groups'
     try:
@@ -185,6 +190,8 @@ def validate(obj):
                 raise Problem('Некорректная запись.')
             if not all(isinstance(item.get(k),str) for k in (['subject','date','time','title'] if table=='tasks' else ['subject','date','time','room','type','end'])):
                 raise Problem('Проверьте поля записи.')
+            if table == 'lessons' and not isinstance(item.get('teacher', ''), str):
+                raise Problem('Проверьте имя преподавателя.')
             if item.get('mai') or str(item['id']).startswith('mai-'):
                 raise Problem('Пары МАИ обновляются отдельно.')
     return compact(obj)

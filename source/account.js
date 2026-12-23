@@ -30,6 +30,8 @@ function readLocal() {
   }
 }
 function setProfile(payload, initialTab = "home") {
+  const keepDate =
+    account?.uid === payload.account.uid && ["plan", "home"].includes(tab);
   account = payload.account;
   shelfMode = "all";
   selectedSubject = "";
@@ -42,7 +44,10 @@ function setProfile(payload, initialTab = "home") {
   showInvite = false;
   failed = null;
   document.body.classList.remove("signed-out");
-  if (tab !== "plan" || initialTab !== "plan") day = key();
+  if (!keepDate) {
+    day = key();
+    weekView = false;
+  }
   tab = initialTab;
   filter = "todo";
   reactionIndex.clear();
@@ -84,6 +89,7 @@ function openLocal(previousDemo) {
   shelfMode = "all";
   selectedSubject = "";
   day = key();
+  weekView = false;
   filter = "todo";
   reactionIndex.clear();
   if (!storageError) save();
@@ -207,10 +213,6 @@ window.addEventListener("beforeunload", (event) => {
 });
 function picker() {
   return `<div class="choose-group">
-    <label>Номер группы<input name="searchGroup" type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Введи номер группы" disabled></label>
-    <div class="group-results"></div>
-    <small class="group-match" role="status"></small>
-    <div class="group-divider">или выбери из списка</div>
     <div class="course-group">
       <label>Институт<select name="faculty" required disabled><option value="">Загрузка…</option></select></label>
       <label>Курс<select name="course" required disabled><option value="">Курс</option></select></label>
@@ -252,10 +254,8 @@ function selectOptions(
   if (names.includes(current)) sel.value = current;
 }
 async function fillGroups(form) {
-  const { faculty, course, group, searchGroup } = form.elements;
+  const { faculty, course, group } = form.elements;
   const info = form.querySelector(".group-info"),
-    results = form.querySelector(".group-results"),
-    status = form.querySelector(".group-match"),
     submit = form.querySelector(".primary"),
     error = form.querySelector(".auth-error");
   info.textContent = "Загружаем группы МАИ…";
@@ -292,93 +292,32 @@ async function fillGroups(form) {
       );
       showGroups(current);
     };
-    const showSelection = (current) => {
-      faculty.value = current?.fac || "";
-      showCourses(current);
-    };
-    const clearSearch = () => {
-      searchGroup.value = "";
-      results.replaceChildren();
-      status.textContent = "";
-      error.textContent = "";
-    };
-    selectOptions(faculty, unique(groups, "fac"), "Институт", null, (name) =>
-      name.replace(/^Институт №/, ""),
+    const preset = new URLSearchParams(location.search).get("group");
+    const current = account.group
+      ? groups.find(
+          (x) => x.name === account.group && x.fac === account.faculty,
+        )
+      : preset && groups.find((x) => groupKey(x.name) === groupKey(preset));
+    selectOptions(
+      faculty,
+      unique(groups, "fac"),
+      "Институт",
+      current?.fac,
+      (name) => name.replace(/^Институт №/, ""),
     );
+    showCourses(current);
     faculty.onchange = () => {
-      clearSearch();
+      error.textContent = "";
       showCourses();
     };
     course.onchange = () => {
-      clearSearch();
+      error.textContent = "";
       showGroups();
     };
     group.onchange = () => {
-      clearSearch();
+      error.textContent = "";
       submit.disabled = !group.value;
     };
-    function selectMatch(item) {
-      clearSearch();
-      searchGroup.value = item.name;
-      showSelection(item);
-      status.textContent = item.fac + " · " + item.course + " курс";
-    }
-    function search() {
-      const query = groupKey(searchGroup.value);
-      results.replaceChildren();
-      status.textContent = "";
-      error.textContent = "";
-      showSelection();
-      if (!query) return;
-      const found = groups.filter((x) => groupKey(x.name).includes(query));
-      // A Cyrillic В is sometimes entered for the Latin B in 407B.
-      const exact = found.filter((x) => groupKey(x.name) === query);
-      if (!found.length && /\dВ\d{2}$/.test(query)) {
-        const alternative = query.replace(/В(\d{2})$/, "Б$1");
-        found.push(...groups.filter((x) => groupKey(x.name) === alternative));
-      }
-      if (exact.length === 1) {
-        showSelection(exact[0]);
-        status.textContent =
-          exact[0].name +
-          " · " +
-          exact[0].fac +
-          " · " +
-          exact[0].course +
-          " курс";
-        return;
-      }
-      status.textContent = !found.length
-        ? "Такой группы нет в списке МАИ. Проверь номер или выбери из списка."
-        : found.length > 40
-          ? "Найдено групп: " +
-            found.length +
-            ". Уточни номер или выбери из списка."
-          : "Выбери свою группу";
-      for (const item of found.slice(0, 40)) {
-        const option = document.createElement("button");
-        option.type = "button";
-        option.textContent = item.name;
-        option.onclick = () => {
-          selectMatch(item);
-          submit.focus();
-        };
-        results.append(option);
-      }
-    }
-    searchGroup.disabled = false;
-    searchGroup.oninput = search;
-    const preset = new URLSearchParams(location.search).get("group");
-    if (account.group)
-      showSelection(
-        groups.find(
-          (x) => x.name === account.group && x.fac === account.faculty,
-        ),
-      );
-    else if (preset) {
-      searchGroup.value = preset;
-      search();
-    } else showSelection();
   } catch (err) {
     info.innerHTML =
       esc(err.message) +
@@ -436,7 +375,11 @@ async function initialize() {
   if (payload.account && !payload.account.demo) return setProfile(payload);
   openLocal(payload);
   // Cached classes are immediately usable, even if MAI is unreachable.
-  if (account.group && Date.now() / 1000 - (account.updated || 0) > 21600) {
+  if (
+    account.group &&
+    (Date.now() / 1000 - (account.updated || 0) > 21600 ||
+      data.lessons.some((l) => l.mai && l.teacher === undefined))
+  ) {
     const current = account;
     loadGuestSchedule(current)
       .catch(() => {
@@ -447,47 +390,6 @@ async function initialize() {
       .finally(() => {
         if (localMode && !dialog.open) render();
       });
-  }
-}
-function personalize() {
-  polishViews();
-  const plan = $(".plan");
-  if (plan && account?.group) {
-    const meta = document.createElement("button");
-    meta.className = "group-link";
-    meta.dataset.cloud = "pick";
-    meta.innerHTML =
-      icon("GraduationCap", 17) + esc(account.group) + icon("ChevronRight", 15);
-    plan.querySelector(".line, .days").after(meta);
-    if (account.warning)
-      meta.insertAdjacentHTML(
-        "afterend",
-        '<small role="alert">' + esc(account.warning) + "</small>",
-      );
-    if (tab === "plan") {
-      const dates = data.lessons
-        .filter((l) => l.mai)
-        .map((l) => l.date)
-        .sort();
-      if (dates.length && !daily(day).length) {
-        const near = dates.find((d) => d >= day) || dates.at(-1);
-        if (
-          weekStart(near) === weekStart(day) ||
-          (near === key() && plan.querySelector(".backday"))
-        )
-          return;
-        plan
-          .querySelector(".pairs")
-          .insertAdjacentHTML(
-            "afterbegin",
-            '<button class="link near" data-a="day:' +
-              near +
-              '">К занятиям · ' +
-              fmt(near) +
-              "</button>",
-          );
-      }
-    }
   }
 }
 function settings() {
@@ -524,7 +426,10 @@ async function handle(route, button, values = {}) {
       showInvite = false;
       await loadGuestSchedule(values);
       dialog.close();
-      if (tab !== "plan") day = key();
+      if (tab !== "plan" && tab !== "home") {
+        day = key();
+        weekView = false;
+      }
       if (tab !== "home") tab = "plan";
       render();
       toast("Расписание подключено · " + account.group);
@@ -575,7 +480,6 @@ document.addEventListener("submit", (e) => {
     f.querySelector(".auth-error").textContent = "Выбери группу МАИ.";
     return;
   }
-  delete values.searchGroup;
   handle(f.dataset.cloud, f.querySelector(".primary"), values);
 });
 document.addEventListener("click", (e) => {
