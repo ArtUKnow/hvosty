@@ -1,6 +1,6 @@
 let account = null,
   revision = 0,
-  groups = null,
+  groupCatalogue = null,
   currentSave = Promise.resolve(),
   saving = 0,
   failed = null,
@@ -104,10 +104,11 @@ async function loadGuestSchedule({ faculty, group }) {
   const previous = account;
   const { lessons, ...info } = await requestApi("schedule", { faculty, group });
   if (!localMode || previous !== account || requestId !== scheduleRequest)
-    return;
+    return false;
   data.lessons = data.lessons.filter((l) => !l.mai).concat(lessons);
   account = data.schedule = info;
   save();
+  return true;
 }
 
 function syncInvite() {
@@ -249,10 +250,86 @@ function selectOptions(
   current,
   label = (value) => value,
 ) {
-  sel.replaceChildren(new Option(placeholder, ""));
+  sel.replaceChildren();
+  if (placeholder) sel.add(new Option(placeholder, ""));
   for (const name of names) sel.add(new Option(label(name), name));
   sel.disabled = !names.length;
   if (names.includes(current)) sel.value = current;
+}
+function catalogue() {
+  return (groupCatalogue ??= requestApi("groups").catch((err) => {
+    groupCatalogue = null;
+    throw err;
+  }));
+}
+function currentGroup(groups) {
+  return groups.find(
+    (x) => x.name === account.group && x.fac === account.faculty,
+  );
+}
+function uniqueValues(groups, field) {
+  return [...new Set(groups.map((x) => x[field]))].sort((a, b) =>
+    a.localeCompare(b, "ru", { numeric: true }),
+  );
+}
+function peerGroups(groups, faculty, course) {
+  return uniqueValues(
+    groups.filter((x) => x.fac === faculty && x.course === course),
+    "name",
+  );
+}
+// A cached guest timetable can be opened before the catalogue is available.
+const knownCourses = new Map();
+function isFourthYearEight(profile) {
+  const course = profile.course ?? knownCourses.get(profile.group);
+  return (
+    profile.faculty === "Институт №8" &&
+    (course != null
+      ? String(course) === "4"
+      : /^М8О-4[0-9]{2}Б-23$/.test(profile.group))
+  );
+}
+function groupSwitch() {
+  return `<div class="group-switch">
+    <select aria-label="Сменить группу" disabled><option>${esc(account.group)}</option></select>
+    ${icon("ChevronRight", 16)}
+  </div>`;
+}
+async function fillGroupSwitch(select) {
+  if (switchingGroup) {
+    select.disabled = true;
+    select.replaceChildren(new Option("Загрузка…"));
+    return;
+  }
+  try {
+    const { groups } = await catalogue();
+    if (!select.isConnected) return;
+    const current = currentGroup(groups);
+    if (!current) return;
+    const previousStream = isFourthYearEight(account);
+    knownCourses.set(current.name, current.course);
+    if (previousStream !== isFourthYearEight(account)) return render();
+    const names = peerGroups(groups, current.fac, current.course);
+    selectOptions(select, names, null, current.name);
+    select.disabled = names.length < 2;
+    select.onchange = () => {
+      const group = select.value;
+      select.value = current.name;
+      if (group !== current.name)
+        changeGroup(select, { faculty: current.fac, group });
+    };
+  } catch (err) {
+    if (!select.isConnected) return;
+    const retry = document.createElement("button");
+    retry.className = "link";
+    retry.textContent = "Повторить";
+    retry.onclick = () => {
+      retry.remove();
+      fillGroupSwitch(select);
+    };
+    select.parentElement.append(retry);
+    toast(err.message);
+  }
 }
 async function fillGroups(form) {
   const { faculty, course, group } = form.elements;
@@ -262,16 +339,9 @@ async function fillGroups(form) {
   form.classList.remove("groups-unavailable");
   info.textContent = "Загружаем группы МАИ…";
   try {
-    if (!groups) {
-      const response = await requestApi("groups");
-      groups = response.groups;
-      info.textContent = response.warning || "";
-    } else info.textContent = "";
-    if (!dialog.open) return;
-    const unique = (arr, k) =>
-      [...new Set(arr.map((x) => x[k]))].sort((a, b) =>
-        a.localeCompare(b, "ru", { numeric: true }),
-      );
+    const { groups, warning } = await catalogue();
+    info.textContent = warning || "";
+    if (!form.isConnected || !dialog.open) return;
     const matches = () => groups.filter((x) => x.fac === faculty.value);
     const hint = form.querySelector(".group-hint");
     const updateChoice = () => {
@@ -291,10 +361,7 @@ async function fillGroups(form) {
     const showGroups = (current) => {
       selectOptions(
         group,
-        unique(
-          matches().filter((x) => x.course === course.value),
-          "name",
-        ),
+        peerGroups(groups, faculty.value, course.value),
         "Выбери группу",
         current?.name,
       );
@@ -303,7 +370,7 @@ async function fillGroups(form) {
     const showCourses = (current) => {
       selectOptions(
         course,
-        unique(matches(), "course"),
+        uniqueValues(matches(), "course"),
         "Курс",
         current?.course,
       );
@@ -311,13 +378,11 @@ async function fillGroups(form) {
     };
     const preset = new URLSearchParams(location.search).get("group");
     const current = account.group
-      ? groups.find(
-          (x) => x.name === account.group && x.fac === account.faculty,
-        )
+      ? currentGroup(groups)
       : preset && groups.find((x) => groupKey(x.name) === groupKey(preset));
     selectOptions(
       faculty,
-      unique(groups, "fac"),
+      uniqueValues(groups, "fac"),
       "Институт",
       current?.fac,
       (name) => name.replace(/^Институт №/, ""),
@@ -429,18 +494,77 @@ function chooseGroup() {
  <a target="_blank" rel="noopener" class="link" href="https://mai.ru/education/studies/schedule/groups.php">Открыть сайт МАИ ${icon("ArrowUpRight", 16)}</a></form>`);
   fillGroups(dialog.querySelector("form"));
 }
-let busy = false;
+let busy = false,
+  switchingGroup = false;
+async function changeGroup(control, values) {
+  if (busy) return;
+  const quick = control.matches("select");
+  const error = control.closest("form")?.querySelector(".auth-error");
+  if (error) error.textContent = "";
+  busy = true;
+  switchingGroup = quick;
+  const manual = control.form?.querySelector(".manual-pair");
+  if (manual) manual.disabled = true;
+  control.disabled = true;
+  const label = quick ? "" : control.textContent;
+  if (quick) control.replaceChildren(new Option("Загрузка…"));
+  else control.textContent = "Загружаем расписание…";
+
+  // Preserve personal edits made while the schedule is loading. Future saves
+  // wait for the group update and use the revision it returns.
+  const update = currentSave.then(async () => {
+    if (failed) throw Error(failed);
+    if (localMode) return loadGuestSchedule(values);
+    const result = await requestApi("group", {
+      ...values,
+      uid: account.uid,
+      revision,
+    });
+    account = result.account;
+    revision = result.revision;
+    data.lessons = data.lessons.filter((l) => !l.mai).concat(result.lessons);
+    return true;
+  });
+  currentSave = update.catch(() => {});
+  try {
+    if (!(await update)) return;
+    if (!quick) {
+      showInvite = false;
+      dialog.close();
+      if (tab !== "home") {
+        tab = "home";
+        day = key();
+        weekView = false;
+      }
+    }
+    reactionIndex.clear();
+    render();
+    toast(account.warning || "Расписание загружено · " + account.group);
+  } catch (e) {
+    if (error) error.textContent = e.message;
+    else toast(e.message);
+  } finally {
+    busy = switchingGroup = false;
+    if (quick) {
+      const select = $(".group-switch select");
+      if (select) await fillGroupSwitch(select);
+      if (!dialog.open && document.activeElement === document.body)
+        select?.focus({ preventScroll: true });
+    } else {
+      if (manual) manual.disabled = false;
+      control.disabled = false;
+      control.textContent = label;
+    }
+  }
+}
 async function handle(route, button, values = {}) {
   if (busy) return;
   busy = true;
   const area = button.closest("dialog,.entry")?.querySelector(".auth-error");
   if (area) area.textContent = "";
   const prev = button.innerHTML;
-  const manual = button.form?.querySelector(".manual-pair");
-  if (manual) manual.disabled = true;
   button.disabled = true;
   button.textContent = {
-    group: "Загружаем расписание…",
     login: "Входим…",
     register: "Создаём аккаунт…",
     logout: "Выходим…",
@@ -448,19 +572,6 @@ async function handle(route, button, values = {}) {
   try {
     await currentSave;
     if (failed) throw Error(failed);
-    if (route === "group" && localMode) {
-      showInvite = false;
-      await loadGuestSchedule(values);
-      dialog.close();
-      if (tab !== "home") {
-        tab = "home";
-        day = key();
-        weekView = false;
-      }
-      render();
-      toast(account.warning || "Расписание загружено · " + account.group);
-      return;
-    }
     if (route === "register") {
       values.state = personalState();
       if (account.group)
@@ -469,8 +580,6 @@ async function handle(route, button, values = {}) {
           faculty: account.faculty,
         });
     }
-    if (route === "group")
-      Object.assign(values, { uid: account.uid, revision });
     const result = await requestApi(route, values);
     dialog.close();
     if (route === "logout") {
@@ -487,13 +596,11 @@ async function handle(route, button, values = {}) {
       }
     }
     setProfile(result);
-    if (route === "group") toast(account.warning || "Расписание загружено · " + account.group);
   } catch (e) {
     if (area) area.textContent = e.message;
     else toast(e.message);
   } finally {
     busy = false;
-    if (manual) manual.disabled = false;
     button.disabled = false;
     button.innerHTML = prev;
   }
@@ -507,7 +614,9 @@ document.addEventListener("submit", (e) => {
     f.querySelector(".auth-error").textContent = "Выбери группу МАИ.";
     return;
   }
-  handle(f.dataset.cloud, f.querySelector(".primary"), values);
+  const submit = f.querySelector(".primary");
+  if (f.dataset.cloud === "group") changeGroup(submit, values);
+  else handle(f.dataset.cloud, submit, values);
 });
 document.addEventListener("click", (e) => {
   const button = e.target.closest("button[data-cloud]");
@@ -555,6 +664,11 @@ document.addEventListener("click", (e) => {
 });
 function navDrawing(k) {
   const symbols = {
+    cancel:
+      '<circle cx="12" cy="12" r="9" fill="#ff928f"/><path d="m9 9 6 6m0-6-6 6"/>',
+    move: '<path d="M3 5h11V2l7 6-7 6v-3H3z" fill="#ffda5f"/><path d="M21 19H6m4-4-4 4 4 3"/>',
+    info: '<rect x="3" y="5" width="18" height="16" rx="3" fill="#fff"/><path d="M3 11V8q0-3 3-3h12q3 0 3 3v3Z" fill="#90b6ff"/><path d="M8 3v4m8-4v4M7 15h1m3 0h1m3 0h1m-9 3h1m3 0h1"/>',
+    news: '<path d="M5 13h4l2 8H7Z" fill="#ffdc68"/><path d="M4 7h5l9-4v15l-9-4H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" fill="#82dfc4"/><path d="M9 7v7m12-4h2m-2-4 1-1m-1 9 1 1"/>',
     home: '<path d="M3 9 12 2l9 7v11H3Z" fill="#abb8ff"/><path d="M8 11v2m8-2v2m-6 3q2 2 4 0"/>',
     tasks:
       '<rect x="4" y="4" width="16" height="18" rx="3" fill="#ffdc68"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#fff"/><path d="m8 13 3 3 5-6"/>',

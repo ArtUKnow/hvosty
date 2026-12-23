@@ -1,7 +1,10 @@
 let shelfMode = "all",
   selectedSubject = "";
 function spotlight(date = key()) {
-  const dates = data.lessons.map((l) => l.date).sort();
+  const dates = scheduleRows()
+    .filter(activeLesson)
+    .map((l) => l.date)
+    .sort();
   const nearest = dates.find((d) => d >= date) || dates.at(-1);
   return nearest ? daily(nearest)[0] : undefined;
 }

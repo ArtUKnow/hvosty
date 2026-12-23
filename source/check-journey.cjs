@@ -10,6 +10,8 @@ const output = process.argv[3];
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });
+    // Fix the timetable date so the stream announcements are reproducible.
+    await p.clock.setFixedTime(new Date(2026, 11, 24, 11, 0));
     p.on("pageerror", (err) => errors.push(err.message));
     p.setDefaultTimeout(20000);
     const open = () => p.goto(url, { timeout: 45000 });
@@ -57,6 +59,7 @@ const output = process.argv[3];
     };
     await open();
     await p.waitForSelector(".start-plan");
+    assert.equal(await p.locator(".news,.group-switch").count(), 0);
     await p.waitForSelector("#boot", { state: "detached" });
     assert.equal(await p.locator(".entry,.lesson,.task,.banner").count(), 0);
     await click(".sign-in");
@@ -284,6 +287,7 @@ const output = process.argv[3];
     assert(await p.isDisabled("dialog .primary"));
     await p.selectOption("[name=faculty]", { label: "8" });
     await p.selectOption("[name=course]", { label: "4" });
+    const peers = await p.locator("[name=group] option").allTextContents();
     await p.selectOption("[name=group]", { label: "М8О-407Б-23" });
     await shot("group");
     await click("dialog .primary");
@@ -293,6 +297,107 @@ const output = process.argv[3];
       0,
     );
     assert.equal(await p.evaluate(() => account.group), "М8О-407Б-23");
+    const quick = p.locator(".group-switch select");
+    assert.deepEqual(
+      await quick.locator("option").allTextContents(),
+      peers.slice(1),
+    );
+    assert.equal(await quick.inputValue(), "М8О-407Б-23");
+    assert.doesNotMatch(await p.textContent(".news"), /воен|вуц|демо/i);
+    const visibleNews = p.locator("#news-list li:visible");
+    const newsToggle = p.locator(".news-toggle");
+    assert.equal(await visibleNews.count(), 1);
+    assert(await p.locator("#news-list li:first-child").isVisible());
+    const gapToTasks = () =>
+      p.evaluate(
+        () =>
+          $(".start-tasks").getBoundingClientRect().top -
+          $(".plan").getBoundingClientRect().bottom,
+      );
+    const collapsed = await gapToTasks();
+    assert(
+      await p.evaluate(() => {
+        const box = $(".news").getBoundingClientRect();
+        return (
+          box.top >= $(".plan").getBoundingClientRect().bottom &&
+          box.bottom <= $(".start-tasks").getBoundingClientRect().top
+        );
+      }),
+    );
+    await newsToggle.focus();
+    await p.keyboard.press("Enter");
+    assert.equal(await visibleNews.count(), 4);
+    assert((await gapToTasks()) > collapsed);
+    await newsToggle.click();
+    assert.equal(await visibleNews.count(), 1);
+    assert.equal(await gapToTasks(), collapsed);
+    assert.deepEqual(await p.locator(".news-kind").allTextContents(), [
+      "Информация",
+      "Перенос",
+      "Информация",
+      "Перенос",
+    ]);
+    const dates = await p
+      .locator(".news time")
+      .evaluateAll((items) => items.map((item) => item.dateTime));
+    assert.deepEqual(dates, dates.toSorted());
+    assert.deepEqual(dates, [
+      "2026-12-24",
+      "2026-12-24",
+      "2026-12-24",
+      "2027-01-13",
+    ]);
+    await newsToggle.click();
+    await p.locator(".news-card").last().click();
+    assert.equal(await p.evaluate(() => day), "2027-01-13");
+    assert.equal(await p.locator(".moved-icon").count(), 2);
+    await a("day:2027-01-12");
+    assert.equal(await p.locator(".previous").count(), 2);
+    await a("today");
+    assert.deepEqual(await p.locator(".slot .time b").allTextContents(), [
+      "09:00",
+      "10:30",
+      "10:45",
+      "12:00",
+      "18:00",
+    ]);
+    assert.deepEqual(
+      await p.locator("button.lesson .time small").allTextContents(),
+      ["14:25", "16:00", "23:00"],
+    );
+    assert.equal(await p.locator(".previous").count(), 2);
+    assert.equal(await p.locator(".previous.live").count(), 0);
+    assert.ok(
+      await p
+        .locator(".previous")
+        .evaluateAll((rows) =>
+          rows.every(
+            (row) =>
+              !row.querySelector(".lesson-status, .moved-icon") &&
+              getComputedStyle(row).backgroundColor === "rgba(0, 0, 0, 0)" &&
+              [
+                ".time b",
+                ".time small",
+                ".lesson-name b",
+                ".lesson-kind",
+                ".room",
+              ].every(
+                (selector) =>
+                  getComputedStyle(row.querySelector(selector))
+                    .textDecorationLine === "line-through",
+              ),
+          ),
+        ),
+    );
+    assert.equal(await p.locator(".moved-icon").count(), 1);
+    assert.equal(
+      await p.innerText(".lesson:has(.moved-icon) .time b"),
+      "12:00",
+    );
+    assert.equal(await p.innerText(".lesson.live .time b"), "10:30");
+    await click(".moved-icon");
+    assert.match(await p.innerText(".pair-detail"), /12:00 — 16:00/);
+    await a("close");
     assert.equal(
       await p.evaluate(() => weekLabel("2026-12-31")),
       "28.12 – 03.01",
@@ -336,6 +441,14 @@ const output = process.argv[3];
     assert(rows.length > 0);
     for (const [width, columns] of emptyColumns) {
       await p.setViewportSize({ width, height: 900 });
+      const news = await p.locator(".news").boundingBox();
+      const schedule = await p.locator(".plan").boundingBox();
+      assert.equal(await visibleNews.count(), 4);
+      assert(await newsToggle.isHidden());
+      if (width >= 1260) {
+        assert(news.x + news.width < schedule.x);
+        assert.equal(news.y, schedule.y);
+      }
       assert.deepEqual(
         await homeColumns(),
         columns,
@@ -399,8 +512,10 @@ const output = process.argv[3];
     );
     assert(
       await p.evaluate(() =>
-        [...document.querySelectorAll(".lesson")].every((row) => {
-          const l = data.lessons.find((l) => "pair:" + l.id === row.dataset.a);
+        [...document.querySelectorAll("button.lesson")].every((row) => {
+          const l = scheduleRows().find(
+            (l) => "pair:" + l.id === row.dataset.a,
+          );
           return (
             row.querySelector(".lesson-kind").textContent ===
               lessonKind(l.type) &&
@@ -480,10 +595,10 @@ const output = process.argv[3];
     );
     assert.equal(await p.locator("nav [aria-current]").innerText(), "Главная");
     assert.equal(
-      await p.locator(".lesson .room").first().innerText(),
+      await p.locator("button.lesson .room").first().innerText(),
       await p.evaluate(() => daily(day)[0].room),
     );
-    await click(".lesson");
+    await click("button.lesson");
     await p.waitForSelector(".from-mai");
     await shot("pair");
     const subject = await p.innerText(".pair-heading h2");
@@ -540,6 +655,32 @@ const output = process.argv[3];
     assert.equal(await p.evaluate(() => data.tasks.length), 2);
     await a("period:week");
     await a("week:7");
+    const original = await p.evaluate(() => ({
+      day,
+      personal: personalState(),
+    }));
+    const other = peers.slice(1).find((name) => name !== "М8О-407Б-23");
+    await p.route(
+      "**/api/schedule",
+      (route) =>
+        route.fulfill({ status: 503, json: { error: "Нет расписания" } }),
+      { times: 1 },
+    );
+    await quick.selectOption(other);
+    await p.getByText("Нет расписания", { exact: true }).waitFor();
+    assert.equal(await quick.inputValue(), "М8О-407Б-23");
+    await quick.selectOption(other);
+    await p.waitForFunction((name) => account.group === name, other);
+    assert.equal(await quick.inputValue(), other);
+    assert.equal(await p.locator("dialog[open]").count(), 0);
+    assert(await p.evaluate(() => weekView));
+    assert.deepEqual(
+      await p.evaluate(() => ({ day, personal: personalState() })),
+      original,
+    );
+    await p.reload();
+    await p.waitForSelector(".group-switch select:enabled");
+    assert.equal(await quick.inputValue(), other);
     await a("settings");
     await a("reset-demo");
     await p.keyboard.press("Escape");

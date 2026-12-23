@@ -236,6 +236,36 @@ function taskPanel() {
     ${newTaskButton}
   </section>`;
 }
+function newsPanel() {
+  if (!account?.group) return "";
+  const expanded =
+    $('.news-toggle[aria-expanded="true"]')?.dataset.group === account.group;
+  const { news } = timetable;
+  const items = news
+    .map(
+      (item, i) => `<li>
+        <button class="news-card ${item.kind}" data-a="news:${i}" title="Открыть в расписании">
+          <span class="news-meta">
+            <span class="news-kind">${navDrawing(item.kind)}${item.label}</span>
+            <time datetime="${item.date}">${when(item.date)}</time>
+          </span>
+          <b>${esc(item.subject)}</b>
+          <small>${esc(item.text)}</small>
+        </button>
+      </li>`,
+    )
+    .join("");
+  return `<aside class="news" aria-labelledby="news-title">
+    <div class="line">
+      <h2 id="news-title">${navDrawing("news")}Новости</h2>
+      <button class="news-toggle" data-a="toggle-news" data-group="${esc(account.group)}"
+        aria-expanded="${expanded}" aria-controls="news-list" aria-labelledby="news-title news-count">
+        <span id="news-count">${news.length}</span>${icon("ChevronRight", 18)}
+      </button>
+    </div>
+    <ol id="news-list">${items}</ol>
+  </aside>`;
+}
 function list() {
   const items =
     filter === "done"
@@ -277,15 +307,20 @@ function list() {
   );
 }
 const weekStart = (k) => shift(-((new Date(k + "T12:00").getDay() + 6) % 7), k);
+const scheduleRows = () => (account?.group ? timetable.lessons : data.lessons);
 const daily = (k) =>
-  data.lessons
-    .filter((t) => t.date === k)
-    .sort((a, b) => a.time.localeCompare(b.time));
+  scheduleRows()
+    .filter((l) => l.date === k && activeLesson(l))
+    .sort(byStart);
 const needsGroup = () => hosted && !account?.group && !data.lessons.length;
 function weekStrip(date, showFreeDays) {
   const today = key(),
     start = weekStart(date);
-  const dates = new Set(data.lessons.map((l) => l.date));
+  const dates = new Set(
+    scheduleRows()
+      .filter(activeLesson)
+      .map((l) => l.date),
+  );
   return (
     '<div class="week-strip">' +
     btn("week:-7", "ChevronLeft", "Неделей раньше", "week-arrow") +
@@ -371,25 +406,44 @@ function lessonKind(type) {
     .join(", ");
 }
 function lessonRow(l) {
+  const active = activeLesson(l);
   const now = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
-  const live = l.date === key() && l.time <= now && now < l.end;
-  return `<button class="slot lesson ${live ? "live" : ""}" data-a="pair:${l.id}" ${live ? 'aria-current="time"' : ""}>
+  const live = active && l.date === key() && l.time <= now && now < l.end;
+  const tag = active ? "button" : "div";
+  const attrs = active ? `data-a="pair:${esc(l.id)}"` : 'tabindex="-1"';
+  const state = active
+    ? live
+      ? "live"
+      : ""
+    : l.cancelled
+      ? "inactive cancelled"
+      : "inactive previous";
+  const kind = `<span class="lesson-kind">${esc(lessonKind(l.type))}</span>`;
+  const details = l.cancelled
+    ? '<span class="lesson-status">Отменено</span>'
+    : active && l.teacher
+      ? `<small>${esc(l.teacher)}</small>`
+      : "";
+  return `<${tag} class="slot lesson ${state}" id="slot-${esc(l.id)}" ${attrs} ${live ? 'aria-current="time"' : ""}>
     ${lessonTime(l.time, l.end)}
     <span class="lesson-info">
-      <span class="lesson-name"><b>${esc(l.subject)}</b><span class="lesson-kind">${esc(lessonKind(l.type))}</span></span>
-      ${l.teacher ? `<small>${esc(l.teacher)}</small>` : ""}
+      <span class="lesson-name"><b>${esc(l.subject)}</b>${kind}</span>
+      ${l.change === "move" ? '<span class="moved-icon" role="img" aria-label="Новое время занятия" title="Новое время занятия">' + navDrawing("move") + "</span>" : ""}
+      ${details}
     </span>
-    <span class="room">${esc(l.room)}</span>
-  </button>`;
+    <span class="room">${esc(l.room || "—")}</span>
+  </${tag}>`;
 }
 function pairList(date) {
-  const lessons = daily(date);
+  const lessons = scheduleRows()
+    .filter((l) => l.date === date)
+    .sort(byStart);
   const rows = lessons.length ? slotHead + lessons.map(lessonRow).join("") : "";
   if (weekView) {
     const label = fmt(date, { weekday: "long", day: "numeric", month: "long" });
     return `<section class="week-day" id="week-${date}"><div class="day-heading">
       <button data-a="day:${date}">${label}${icon("ChevronRight", 16)}</button>
-      ${!lessons.length && !account?.warning ? "<small>Пар нет</small>" : ""}
+      ${!lessons.some(activeLesson) && !account?.warning ? "<small>Пар нет</small>" : ""}
     </div>${rows}</section>`;
   }
   return (
@@ -434,13 +488,17 @@ function schedule() {
     ? `<button class="primary group-link" data-cloud="pick">${icon("GraduationCap", 20)}Выбрать группу</button>`
     : blank
       ? `<button class="primary add-pair" data-a="newpair">${icon("Plus", 18)}Добавить пару</button>`
-      : `<button class="edit-schedule" data-a="edit-schedule">${icon("Pencil", 17)}Редактировать расписание</button>`;
+      : `<div class="schedule-actions">
+          ${account?.group ? groupSwitch() : ""}
+          <button class="edit-schedule" data-a="edit-schedule" aria-label="Редактировать расписание">${icon("Pencil", 17)}<span>Редактировать<span class="edit-object"> расписание</span></span></button>
+        </div>`;
   const content = blank
     ? blankAgenda()
     : `<div class="pairs">${dates.map(pairList).join("")}</div>`;
   let nearLink = "";
-  if (!blank && !dates.some((k) => daily(k).length)) {
-    const days = data.lessons
+  if (!blank && !scheduleRows().some((l) => dates.includes(l.date))) {
+    const days = scheduleRows()
+      .filter(activeLesson)
       .map((l) => l.date)
       .sort();
     const near = days.find((k) => k >= day) || days.at(-1);
@@ -558,11 +616,15 @@ function statistics() {
 function homeScreen() {
   return `<div class="grid home-grid">
       <div class="stack agenda">${schedule()}</div>
-      <div class="stack work">${taskPanel()}${data.tasks.length ? syncInvite() + progress() : ""}</div>
+      <div class="stack home-side">
+        ${newsPanel()}
+        <div class="stack work">${taskPanel()}${data.tasks.length ? syncInvite() + progress() : ""}</div>
+      </div>
     </div>`;
 }
 function render() {
   if (!data || document.body.classList.contains("signed-out")) return;
+  timetable = buildTimetable(account, data.lessons);
   header();
   $("main").innerHTML =
     (storageError
@@ -581,6 +643,8 @@ function render() {
           ? '<div class="grid">' + statistics() + "</div>"
           : collection());
   polishViews();
+  const select = $(".group-switch select");
+  if (select) fillGroupSwitch(select);
 }
 // Keep the actual parent nodes so going back preserves the joke, focus and fields.
 let previousPanel = null;
@@ -834,7 +898,7 @@ function taskFields(t, subject, names) {
 }
 function form(t, pair = false, subject = t?.subject || "") {
   const kind = pair ? "пару" : "задачу";
-  const names = scheduleSubjects(data.lessons);
+  const names = scheduleSubjects(scheduleRows());
   show(
     "<h2>" +
       (t ? "Изменить " + kind : pair ? "Добавить пару" : "Новая задача") +
@@ -980,8 +1044,8 @@ function pairDetail(l) {
        <div class="pair-heading">${sy(l.subject)}<div><small>${esc(lessonKind(l.type))}</small><h2>${esc(l.subject)}</h2></div></div>
        <p class="deadline">${icon("Clock3", 17)}${fmt(l.date)} · ${l.time} — ${l.end}</p>
        ${l.teacher ? '<p class="deadline">' + icon("GraduationCap", 17) + esc(l.teacher) + "</p>" : ""}
-       <p class="deadline">${icon("MapPin", 17)}${esc(l.room)}</p>
-       ${l.mai ? '<div class="from-mai">' + icon("GraduationCap", 17) + " Расписание МАИ · " + esc(account.group) + "</div>" : ""}
+       <p class="deadline">${icon("MapPin", 17)}${l.room === "—" ? "Аудитория не указана" : esc(l.room)}</p>
+       ${l.mai ? '<div class="from-mai">' + icon("GraduationCap", 17) + (l.change === "move" ? " Перенос · " : l.change ? " Новости · " : " Расписание МАИ · ") + esc(account.group) + "</div>" : ""}
        <div class="actions"><button class="primary homework new-task">${icon("Plus", 20)} Новая задача</button>${l.mai ? "" : btn("editpair:" + l.id, "Pencil", "Изменить пару", "ib pale") + btn("droppair:" + l.id, "Trash2", "Удалить пару", "ib pale")}</div>
        ${first ? '<button class="link later" data-a="meme:peng">Открыт мем «На первую пару»</button>' : ""}
      </div>`,
@@ -1111,7 +1175,7 @@ document.addEventListener("click", async (e) => {
   if (!el) return;
   const [a, v] = el.dataset.a.split(":"),
     t = task(v),
-    l = data.lessons.find((x) => x.id === v);
+    l = scheduleRows().find((x) => x.id === v);
   switch (a) {
     case "back":
       dismissPanel();
@@ -1240,6 +1304,23 @@ document.addEventListener("click", async (e) => {
       return;
     case "edit-schedule":
       editSchedule();
+      return;
+    case "news": {
+      const item = timetable.news[v];
+      day = item.date;
+      weekView = false;
+      render();
+      const target = document.getElementById("slot-" + item.rowId);
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center" });
+      return;
+    }
+    case "toggle-news":
+      el.setAttribute(
+        "aria-expanded",
+        el.getAttribute("aria-expanded") !== "true",
+      );
       return;
     case "newpair":
       form(null, true);
@@ -1381,7 +1462,7 @@ setInterval(() => {
     today = key();
   }
   if (
-    !document.querySelector("button:focus-visible, .subject-filter:focus") &&
+    !document.querySelector("button:focus-visible, select:focus") &&
     !$(".subject-filter")?.value &&
     ["home", "tasks"].includes(tab)
   )

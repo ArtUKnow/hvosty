@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Хвосты · Варианты новостей</title>
+  <link
+    rel="stylesheet"
+    href="../../source/node_modules/@fontsource-variable/manrope/index.css"
+  />
+  <link
+    rel="stylesheet"
+    href="../../source/node_modules/@fontsource-variable/unbounded/index.css"
+  />
+  <link rel="stylesheet" href="cards.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #192238;
+      background: #f3f5f8;
+      font:
+        600 16px/1.45 "Manrope Variable",
+        Arial,
+        sans-serif;
+    }
+    button,
+    a {
+      color: inherit;
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+      padding: 0;
+      border: none;
+      background: none;
+    }
+    :focus-visible {
+      outline: 3px solid #1746ba;
+      outline-offset: 3px;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #dfe4ec;
+    }
+    .bar,
+    main {
+      max-width: 1136px;
+      margin: auto;
+      padding: 0 32px;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-block: 21px;
+    }
+    h1 {
+      margin: 0;
+      font:
+        700 21px/1.3 "Unbounded Variable",
+        Arial,
+        sans-serif;
+      letter-spacing: -0.04em;
+    }
+    nav {
+      display: flex;
+      padding: 4px;
+      background: #f3f6fc;
+      border-radius: 13px;
+    }
+    nav button {
+      min-height: 40px;
+      font-size: 14px;
+      padding: 0 16px;
+      font-weight: 750;
+      color: #545f73;
+      border-radius: 10px;
+    }
+    nav button[aria-pressed="true"] {
+      background: white;
+      color: #1746ba;
+      box-shadow: 0 1px 5px #19223821;
+    }
+    nav button:hover,
+    .caption:hover {
+      color: #1746ba;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 320px));
+      gap: 36px 56px;
+      padding-block: 28px 36px;
+    }
+    #board .feed {
+      display: flow-root;
+    }
+    .caption {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      margin: 0 0 18px;
+      font-size: 16px;
+      font-weight: 800;
+      width: 100%;
+      text-align: left;
+      color: #414d64;
+      border-bottom: 1px solid #cbd4e2;
+      padding-bottom: 12px;
+    }
+    .caption span {
+      color: #1746ba;
+      background: #e2ebff;
+      padding: 4px 8px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 850;
+    }
+    #desktop {
+      padding: 20px 0 42px;
+      max-width: 1440px;
+      margin: auto;
+    }
+    #desktop nav {
+      width: max-content;
+      margin: auto auto 18px;
+    }
+    #desktop img {
+      width: 100%;
+      display: block;
+      border-block: 1px solid #dfe4ec;
+    }
+    #desktop a {
+      display: block;
+    }
+    #desktop small {
+      text-align: center;
+      display: block;
+      margin: 20px;
+      color: #545f73;
+    }
+    @media (max-width: 1050px) {
+      #board {
+        gap: 24px;
+      }
+      .bar,
+      main {
+        padding-inline: 18px;
+      }
+    }
+    @media (max-width: 880px) {
+      #board {
+        grid-template-columns: minmax(0, 364px);
+        justify-content: center;
+        gap: 40px;
+      }
+      .bar {
+        justify-content: center;
+        flex-direction: column;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 0 9px;
+      }
+      #desktop nav {
+        flex-wrap: wrap;
+        width: auto;
+        justify-content: center;
+      }
+      #desktop {
+        overflow: auto;
+      }
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <header>
+    <div class="bar">
+      <h1>Хвосты · Новости</h1>
+      <nav aria-label="Режим просмотра">
+        <button data-mode="compare">Сравнить</button>
+        <button data-mode="desktop">На главной</button>
+        <button data-mode="phone">На телефоне</button>
+      </nav>
+    </div>
+  </header>
+  <main><div id="board"></div></main>
+  <section id="desktop" hidden>
+    <nav aria-label="Варианты новостей"></nav>
+    <a target="_blank" rel="noopener"><img alt="" /></a>
+    <small>Нажми на макет, чтобы открыть его в полном размере.</small>
+  </section>
+  <script>
+    const titles = ["Белые карточки", "Цветные заметки", "Даты слева"];
+    const events = [
+      [
+        "cancel",
+        "Отмена",
+        "Завтра",
+        "24",
+        "дек",
+        "Технологии параллельного программирования",
+        "Пары в 09:00 не будет.",
+      ],
+      [
+        "move",
+        "Перенос",
+        "25 дек.",
+        "25",
+        "дек",
+        "Цифровое искусство и дизайн",
+        "Семинар начнётся в 14:45 вместо 13:00.",
+      ],
+      [
+        "regular",
+        "Расписание",
+        "С 28 дек.",
+        "28",
+        "дек",
+        "Численные методы",
+        "Лекция теперь по понедельникам в 10:45.",
+      ],
+      [
+        "retake",
+        "Пересдачи",
+        "13 и 20 янв.",
+        "13",
+        "янв",
+        "Информационный поиск",
+        "Обе пересдачи в 13:00, ГУК А-410.",
+      ],
+    ];
+    const drawings = {
+      news: '<path d="M5 13h4l2 8H7Z" fill="#ffdc68"/><path d="M4 7h5l9-4v15l-9-4H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" fill="#82dfc4"/><path d="M9 7v7m12-4h2m-2-4 1-1m-1 9 1 1"/>',
+      cancel:
+        '<circle cx="12" cy="12" r="9" fill="#ff928f"/><path d="m9 9 6 6m0-6-6 6"/>',
+      move: '<path d="M3 5h11V2l7 6-7 6v-3H3z" fill="#ffda5f"/><path d="M21 19H6m4-4-4 4 4 3"/>',
+      regular:
+        '<rect x="3" y="5" width="18" height="16" rx="3" fill="#fff"/><path d="M3 11V8q0-3 3-3h12q3 0 3 3v3Z" fill="#90b6ff"/><path d="M8 3v4m8-4v4M7 15h1m3 0h1m3 0h1m-9 3h1m3 0h1"/>',
+      retake:
+        '<path d="m2 9 10-5 10 5-10 5Z" fill="#82dfc4"/><path d="M6 11v6q6 5 12 0v-6l-6 3Z" fill="#82dfc4"/><path d="M22 9v8"/>',
+      arrow: '<path d="m6 9 6 6 6-6"/>',
+    };
+    function icon(kind) {
+      return (
+        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' +
+        (kind === "arrow" ? "currentColor" : "#212237") +
+        '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        drawings[kind] +
+        "</svg>"
+      );
+    }
+    function panel(index) {
+      const cards = events
+        .map(([kind, tag, date, num, month, subject, desc]) => {
+          let info = desc;
+          if (index === 2) {
+            info = {
+              cancel: "Завтра в 09:00 пары не будет.",
+              move: "Семинар перенесли с 13:00 на 14:45.",
+              regular: "Лекция теперь по понедельникам в 10:45.",
+              retake: "13 и 20 января в 13:00, ГУК А-410.",
+            }[kind];
+          }
+          const stamp =
+            index === 2
+              ? '<div class="stamp"><strong>' +
+                num +
+                "</strong><span>" +
+                month +
+                "</span></div>"
+              : "";
+          const meta =
+            '<div class="meta"><span class="tag">' +
+            (index === 1 ? icon(kind) : "") +
+            tag +
+            "</span>" +
+            (index === 2 ? "" : "<span>" + date + "</span>") +
+            "</div>";
+          return (
+            '<li class="' +
+            kind +
+            '">' +
+            stamp +
+            "<div>" +
+            meta +
+            "<b>" +
+            subject +
+            "</b><small>" +
+            info +
+            "</small></div></li>"
+          );
+        })
+        .join("");
+      return (
+        '<section class="feed v' +
+        index +
+        '"><h2>' +
+        icon("news") +
+        'Новости<button aria-expanded="false" aria-label="Все новости" aria-controls="items' +
+        index +
+        '">4 ' +
+        icon("arrow") +
+        '</button></h2><ol id="items' +
+        index +
+        '">' +
+        cards +
+        "</ol></section>"
+      );
+    }
+    const board = document.querySelector("#board"),
+      desktop = document.querySelector("#desktop");
+    const screens = desktop.querySelector("nav");
+    titles.forEach((title, i) => {
+      const col = document.createElement("section");
+      col.innerHTML =
+        '<button class="caption" title="Показать на главной"><span>0' +
+        (i + 1) +
+        "</span>" +
+        title +
+        "</button>" +
+        panel(i);
+      col.querySelector(".caption").onclick = () => show("desktop", i);
+      col.querySelector("h2 button").onclick = (e) => {
+        const b = e.currentTarget;
+        b.setAttribute(
+          "aria-expanded",
+          b.getAttribute("aria-expanded") !== "true",
+        );
+      };
+      board.append(col);
+      const tab = document.createElement("button");
+      tab.textContent = title;
+      tab.onclick = () => show("desktop", i);
+      screens.append(tab);
+    });
+    let selected = 0;
+    function show(mode, i = selected) {
+      selected = i;
+      for (const button of document.querySelectorAll("[data-mode]"))
+        button.setAttribute("aria-pressed", mode === button.dataset.mode);
+      for (const [j, button] of [...screens.children].entries())
+        button.setAttribute("aria-pressed", j === i);
+      board.hidden = mode === "desktop";
+      board.classList.toggle("phone", mode === "phone");
+      desktop.hidden = !board.hidden;
+      if (board.hidden) {
+        const img = desktop.querySelector("img");
+        img.src = desktop.querySelector("a").href = "home-" + (i + 1) + ".png";
+        img.alt = "Главная с новостями · " + titles[i];
+      }
+      window.scrollTo(0, 0);
+    }
+    document
+      .querySelectorAll("[data-mode]")
+      .forEach((button) => (button.onclick = () => show(button.dataset.mode)));
+    show("compare");
+  </script>
+</html>

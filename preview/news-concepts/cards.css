@@ -1,0 +1,232 @@
+.feed {
+  --border: #dfe4ec;
+  color: #192238;
+  font:
+    600 16px/1.45 "Manrope Variable",
+    Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  min-width: 0;
+}
+.feed h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  margin: 0 0 16px;
+  font:
+    650 26px/1.28 "Unbounded Variable",
+    Unbounded,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.026em;
+}
+.feed h2 > svg {
+  width: 1.28em;
+  height: 1.28em;
+  transform: rotate(-7deg);
+}
+.feed h2 button {
+  display: none;
+}
+.feed ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.feed li {
+  background: white;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  min-width: 0;
+}
+.feed .cancel {
+  --tone: #a52c31;
+  --tint: #ffe8e6;
+  --paper: #ffefed;
+  --edge: #f4d3d0;
+  --marker: #ffc2bc;
+}
+.feed .move {
+  --tone: #805100;
+  --tint: #fff1bf;
+  --paper: #fff6d8;
+  --edge: #eedfad;
+  --marker: #ffe17a;
+}
+.feed .regular {
+  --tone: #1746ba;
+  --tint: #e7eefb;
+  --paper: #eaf1ff;
+  --edge: #ccdcfb;
+  --marker: #bcd3ff;
+}
+.feed .retake {
+  --tone: #196249;
+  --tint: #d8f6e9;
+  --paper: #e4f7ef;
+  --edge: #c4e7d8;
+  --marker: #9de7c9;
+}
+.feed .meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #545f73;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.feed .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tone);
+  font-weight: 800;
+}
+.feed li b {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 8px 0 4px;
+  overflow-wrap: anywhere;
+}
+.feed small {
+  display: block;
+  color: #545f73;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.feed:not(.v0) h2 {
+  margin-top: 31px;
+}
+.feed.v0 .tag {
+  background: var(--tint);
+  padding: 3px 9px;
+  border-radius: 8px;
+}
+.feed.v0 h2 {
+  background: white;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 30px 20px 18px;
+  margin: 0;
+}
+.feed.v0 li:first-child {
+  padding-top: 0;
+  border-top: none;
+  border-radius: 0 0 20px 20px;
+}
+.feed.v1 li {
+  background: var(--paper);
+  border-color: var(--edge);
+}
+.feed.v1 .tag {
+  font-size: 14px;
+}
+.feed.v1 .tag svg {
+  transform: rotate(-7deg);
+}
+.feed.v1 small,
+.feed.v1 .meta {
+  color: #414c62;
+}
+.feed.v2 li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 18px 16px;
+}
+.feed.v2 .stamp {
+  text-align: center;
+  line-height: 1.2;
+}
+.feed.v2 .stamp strong {
+  display: block;
+  font:
+    650 23px/1.25 "Unbounded Variable",
+    Unbounded,
+    sans-serif;
+  letter-spacing: -0.05em;
+  position: relative;
+  isolation: isolate;
+}
+.feed.v2 .stamp strong:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--marker);
+  inset: 54% 3% 3%;
+  transform: rotate(-4deg);
+  clip-path: polygon(
+    2% 5%,
+    100% 0,
+    95% 47%,
+    100% 51%,
+    97% 98%,
+    0 100%,
+    5% 50%,
+    0 58%
+  );
+}
+.feed.v2 .stamp span {
+  display: block;
+  margin-top: 3px;
+  color: #545f73;
+  font-size: 13px;
+  font-weight: 750;
+}
+.feed.v2 li b {
+  margin-top: 4px;
+}
+.phone .feed:not(.v0) h2 {
+  margin-top: 0;
+}
+.phone .feed h2 {
+  font-size: 19px;
+  min-height: 50px;
+  margin-bottom: 0;
+}
+.phone .feed.v0 h2 {
+  padding: 0 16px;
+}
+.phone .feed h2 button {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  color: #1746ba;
+  font:
+    800 15px "Manrope Variable",
+    Manrope,
+    sans-serif;
+}
+.phone .feed.v0 h2 button {
+  padding-right: 16px;
+}
+.phone .feed h2 button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.phone .feed:has([aria-expanded="false"]) li:not(:first-child) {
+  display: none;
+}
+.phone .feed li {
+  padding: 14px 16px;
+}
+.phone .feed.v0 li:first-child {
+  padding-top: 0;
+}
+.phone .feed ol {
+  gap: 10px;
+}

@@ -104,6 +104,8 @@ const end =
   "\n" +
   read("account.js") +
   "\n" +
+  read("updates.js") +
+  "\n" +
   read("journey.js") +
   "\n" +
   "\nboot.ready(initialize());</script></body></html>";

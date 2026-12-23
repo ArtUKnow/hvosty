@@ -88,6 +88,14 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     assert.deepEqual(await p.evaluate(() => personalState()), before);
     assert.equal(await p.evaluate(() => data.lessons.length), maiCount + 1);
     assert.equal(await p.evaluate(() => account.group), "М8О-407Б-23");
+    const quick = p.locator(".group-switch select");
+    const peer = (await quick.locator("option").allTextContents()).find(
+      (name) => name !== "М8О-407Б-23",
+    );
+    await quick.selectOption(peer);
+    await p.waitForFunction((name) => account.group === name, peer);
+    assert.deepEqual(await p.evaluate(() => personalState()), before);
+    assert.equal(await p.locator("dialog[open]").count(), 0);
     await logout();
     await p.waitForSelector(".start-plan");
     const q = await open();
@@ -100,6 +108,7 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     await p.click(".sign-in");
     await credentials();
     await p.waitForSelector(".avatar");
+    assert.equal(await p.evaluate(() => account.group), peer);
     assert.deepEqual(await p.evaluate(() => personalState()), before);
     await add("Задание аккаунта");
     await p.waitForFunction(() => !saving);
