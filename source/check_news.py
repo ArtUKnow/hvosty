@@ -81,7 +81,15 @@ def verify():
     assert verify_facts(sample,'перенос на 12:00',datetime.now(MOSCOW).date())['action']=='review'
     a,b,c = app.test_client(), app.test_client(), app.test_client()
     assert a.get('/api/news').status_code == 401
-    uid, uid2 = [post(client, 'register', login=name, password='only-for-tests').json['account']['uid']
+    with db:
+        group = dict(name='М8О-407Б-23', fac='Институт №8', course='4')
+        db.executemany('INSERT INTO cache VALUES(?,?,?)', [
+            ('groups', server.compact([group]), now), (group['name'], '[]', now)])
+    assert post(c, 'register', login='no_group', password='only-for-tests',
+                fullName='Иванов Иван Петрович').status_code == 400
+    uid, uid2 = [post(client, 'register', login=name, password='only-for-tests',
+                      faculty=group['fac'], group=group['name'],
+                      fullName='Иванов Иван Петрович').json['account']['uid']
                  for client, name in [(a,'test_a'),(b,'test_b')]]
     assert post(a,'news/link',uid=uid).status_code == 503
     with db:

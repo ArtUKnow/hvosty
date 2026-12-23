@@ -52,7 +52,7 @@ const utilities = (() => {
     tool.setup(dialog.querySelector(".utility-body"), group);
   }
 
-  // Local example records. Neither the directory nor queries enter the user's account.
+  // The directory stays local. Only the user's own profile is saved.
   function groups(group) {
     const peers = [group];
     const parts = group.match(/^(.*-[0-9])([0-9]{2})(.*)$/);
@@ -89,6 +89,48 @@ const utilities = (() => {
       })),
     );
   }
+  const directory = roster("М8О-407Б-23");
+  const shortNames = {
+    анна: "аня",
+    александра: "саша",
+    анастасия: "настя",
+    валерия: "лера",
+    иван: "ваня",
+    дарья: "даша",
+    юлия: "юля",
+    дмитрий: "дима",
+    елизавета: "лиза",
+    ольга: "оля",
+    даниил: "даня",
+    данил: "даня",
+    данила: "даня",
+  };
+  function findStudent(fullName, group) {
+    if (typeof fullName !== "string" || !fullName) return;
+    const normalize = (text) =>
+      text.trim().toLowerCase().replaceAll("ё", "е").split(/\s+/);
+    const parts = normalize(fullName);
+    const saved = account?.student;
+    if (
+      saved &&
+      saved.group === group &&
+      normalize(saved.fullName).join(" ") === parts.join(" ")
+    )
+      return saved;
+    if (parts.length < 2 || parts.length > 3) return;
+    // The directory stores given name and surname, without patronymics.
+    const [first, second, third] = parts;
+    const matches = directory.filter((student) => {
+      if (group && student.group !== group) return false;
+      const [given, family] = normalize(student.name);
+      const sameName = (name) => (shortNames[name] || name) === given;
+      return (
+        (family === first && sameName(second)) ||
+        (sameName(first) && (family === second || family === third))
+      );
+    });
+    if (matches.length === 1) return matches[0];
+  }
   function person(student, note) {
     const initials = student.name
       .split(" ")
@@ -99,59 +141,206 @@ const utilities = (() => {
   }
 
   function variants(body, group) {
-    const students = roster(group);
+    if (localMode) {
+      body.innerHTML = `<p>Войди, чтобы узнать свой вариант и найти ребят с таким же заданием.</p>
+        ${
+          hosted && location.protocol !== "file:"
+            ? `<button class="primary" data-cloud="enter">Войти ${icon("LogIn", 18)}</button>`
+            : `<a class="primary variant-site" href="https://hvosty.uxuid.ru/" target="_blank" rel="noopener">Войти на сайте ${icon("ArrowUpRight", 18)}</a>`
+        }`;
+      return;
+    }
+
+    const lookup = (name) => findStudent(name, account.group);
+    let student = lookup(data.fullName);
+    const saved = data.variantProfile;
+    let me =
+      saved && (!saved.group || saved.group === account.group)
+        ? saved
+        : student;
     const rules = [
-      ["Номер в списке группы", (s) => s.position],
-      ["Последняя цифра зачётки", (s) => s.book % 10],
-      ["Две последние цифры зачётки", (s) => s.book % 100],
-      [
-        "Сумма цифр зачётки",
-        (s) =>
-          String(s.book)
-            .split("")
-            .reduce((sum, d) => sum + Number(d), 0),
-      ],
-      ["Остаток от деления зачётки", (s, n) => s.book % n],
+      ["Номер в списке группы", "n"],
+      ["Последняя цифра зачётки", "z % 10"],
+      ["Две последние цифры зачётки", "z % 100"],
+      ["Сумма цифр зачётки", "s"],
+      ["Зачётка по модулю", "z % k", "Модуль"],
+      ["Номер в списке по модулю", "n % k", "Модуль"],
+      ["Сумма цифр по модулю", "s % k", "Модуль"],
+      ["По кругу от 1 до N", "(n - 1) % k + 1", "Количество вариантов"],
+      ["Своя формула", ""],
     ];
-    body.innerHTML = `<small>Пример для ${esc(group)}. Имена и номера зачёток вымышлены.</small>
-      <label>Моя запись в списке<select name="student">${students
-        .filter((s) => s.group === group)
-        .map(
-          (s) =>
-            `<option value="${s.id}" ${s.position === 7 ? "selected" : ""}>${s.position}. ${s.name} · ${s.book}</option>`,
-        )
-        .join("")}</select></label>
-      <label>Как определяется вариант<select name="rule">${rules.map(([name], i) => `<option value="${i}">${name}</option>`).join("")}</select></label>
-      <label hidden>На какое число делить номер зачётки<input type="number" min="1" step="1" inputmode="numeric" name="divisor" value="10"></label>
+    body.innerHTML = `<div class="utility-answer">
+        <div class="line"><div aria-live="polite"><strong></strong><small></small></div>
+          <button class="ib" aria-label="Изменить свои номера" title="Изменить свои номера" aria-controls="variant-profile" aria-expanded="false">${icon("Pencil", 18)}</button>
+        </div>
+        <form id="variant-profile" hidden>
+          <label>ФИО<input name="fullName" ${data.fullName ? "required" : ""} autocomplete="name" maxlength="160" placeholder="Фамилия Имя Отчество"></label>
+          <small role="status"></small>
+          <div class="two">
+            <label>№ в списке<input name="position" type="number" inputmode="numeric" min="1" max="9999" required></label>
+            <label>№ зачётки<input name="book" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15"></label>
+          </div>
+          <div class="line"><button class="primary">Сохранить в аккаунте</button>
+            <button type="button" class="link">Отмена</button></div>
+        </form>
+      </div>
+      <label>Как определяется вариант<select name="rule">
+        <option value="">Выбери способ</option>
+        ${rules.map(([name], i) => `<option value="${i}">${name}</option>`).join("")}
+      </select></label>
+      <label hidden><span></span><input type="number" min="1" step="1" inputmode="numeric" name="divisor" value="10"></label>
+      <div class="variant-formula" hidden>
+        <label>Формула<input name="formula" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="160" placeholder="(n + z % 100) % 12 + 1" aria-describedby="formula-help"></label>
+        <small id="formula-help"><b>n</b> — номер в списке, <b>z</b> — номер зачётки, <b>s</b> — сумма её цифр.<br>
+          <b>%</b> — остаток от деления. Можно использовать +, −, *, /, ^, скобки и функции floor, ceil, round, abs.</small>
+      </div>
+      <small role="alert"></small>
       <div class="utility-results" aria-live="polite"></div>`;
-    const [student, rule] = body.querySelectorAll("select");
-    const divisor = body.querySelector("input");
+    const profile = body.querySelector("form");
+    const edit = body.querySelector(".ib");
+    const rule = body.querySelector("[name=rule]");
+    const divisor = body.querySelector("[name=divisor]");
+    const formula = body.querySelector("[name=formula]");
+    const title = body.querySelector(".utility-answer strong");
+    const detail = body.querySelector(".utility-answer small");
+    const error = body.querySelector("[role=alert]");
     const results = body.querySelector(".utility-results");
+
+    const { fullName, position, book } = profile.elements;
+    const hint = profile.querySelector("[role=status]");
+    function previewStudent() {
+      fullName.setCustomValidity(
+        fullName.required && !fullName.value.trim() ? "Укажи ФИО." : "",
+      );
+      const found = lookup(fullName.value);
+      const numbers = fullName.value === (data.fullName || "") ? me : found;
+      position.value = numbers?.position ?? "";
+      book.value = numbers?.book ?? "";
+      hint.textContent = found
+        ? `Нашли тебя в группе ${found.group}.`
+        : fullName.value.trim()
+          ? "Не нашли в списке. Проверь ФИО или введи номера вручную."
+          : "Введи ФИО для поиска или укажи номера вручную.";
+    }
+    fullName.oninput = previewStudent;
+    function toggleProfile() {
+      profile.hidden = !profile.hidden;
+      edit.setAttribute("aria-expanded", String(!profile.hidden));
+      detail.hidden = !profile.hidden;
+      if (profile.hidden) return edit.focus();
+      fullName.value = data.fullName || "";
+      previewStudent();
+      fullName.focus();
+    }
+    edit.onclick = profile.querySelector(".link").onclick = toggleProfile;
+    profile.onsubmit = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      data.fullName = fullName.value.trim().replace(/\s+/g, " ");
+      fullName.required = !!data.fullName;
+      student = lookup(data.fullName);
+      me = {
+        position: position.valueAsNumber,
+        book: book.value,
+        group: account.group,
+      };
+      if (
+        student?.position === me.position &&
+        String(student.book ?? "") === me.book
+      )
+        delete data.variantProfile;
+      else data.variantProfile = me;
+      save();
+      toggleProfile();
+      compute();
+    };
+
+    function variables(student) {
+      return {
+        n: student.position,
+        z: Number(student.book),
+        s: [...String(student.book)].reduce((sum, d) => sum + Number(d), 0),
+      };
+    }
     function compute() {
-      const me = students[student.value];
-      const mod = rule.value === "4";
-      divisor.parentElement.hidden = !mod;
-      const n = divisor.valueAsNumber;
-      if (mod && (!Number.isSafeInteger(n) || n < 1)) {
-        results.innerHTML = "<small>Введи целое число больше нуля.</small>";
+      const [, template, parameter] = rules[rule.value] || [];
+      divisor.parentElement.hidden = !parameter;
+      divisor.previousElementSibling.textContent = parameter || "";
+      formula.closest(".variant-formula").hidden = template !== "";
+      results.replaceChildren();
+      error.textContent = "";
+      rule.parentElement.hidden = !me;
+      if (!me) {
+        title.textContent = "Твой вариант";
+        detail.textContent = data.fullName
+          ? "В списке группы пока нет твоего номера. Его можно добавить по значку карандаша."
+          : "Укажи ФИО, чтобы найти свои номера в списке.";
         return;
       }
-      const calc = rules[rule.value][1];
-      const value = calc(me, n);
-      const others = students.filter((s) => s !== me && calc(s, n) === value);
-      const formula = [
-        `№ ${me.position} в списке`,
-        `Зачётка ${me.book}`,
-        `Зачётка ${me.book}`,
-        String(me.book).split("").join(" + ") + ` = ${value}`,
-        `${me.book} ÷ ${n} · остаток ${value}`,
-      ][rule.value];
-      results.innerHTML = `<div class="utility-answer"><strong>Твой вариант № ${value}</strong><small>${formula}</small></div>
-        <h3>Совпадения · ${others.length}</h3>
+      title.textContent = rule.value
+        ? "Твой вариант"
+        : `Твой вариант № ${me.position}`;
+      detail.textContent =
+        `№ ${me.position} в списке` +
+        (me.book ? ` · Зачётка ${me.book}` : ` · ${group}`);
+      if (!rule.value) return;
+      const k = divisor.valueAsNumber;
+      if (parameter && (!Number.isSafeInteger(k) || k < 1)) {
+        error.textContent = "Введи целое число больше нуля.";
+        return;
+      }
+      const expression = template
+        ? template.replace("k", k)
+        : formula.value.trim();
+      if (!expression) return;
+      let parsed;
+      try {
+        parsed = variantFormula(expression);
+      } catch (e) {
+        error.textContent = e.message;
+        return;
+      }
+      const { calculate, hasVariable } = parsed;
+      if (!me.book && /\b[zs]\b/i.test(expression)) {
+        error.textContent =
+          "Для этого расчёта нужен номер зачётки. Добавь его по значку карандаша.";
+        return;
+      }
+      const mine = variables(me);
+      const value = calculate(mine);
+      if (!Number.isSafeInteger(value) || value < 0) {
+        error.textContent = Number.isFinite(value)
+          ? "Номер варианта должен быть целым числом не меньше нуля."
+          : "Проверь деление на ноль, модуль и размер чисел.";
+        return;
+      }
+      title.textContent = `Твой вариант № ${value}`;
+      if (expression === "s")
+        detail.textContent = [...String(me.book)].join(" + ") + " = " + value;
+      else if (expression !== "n")
+        detail.textContent =
+          expression.replace(/\b[nzs]\b/gi, (key) => mine[key.toLowerCase()]) +
+          " = " +
+          value;
+      if (!hasVariable) {
+        results.innerHTML =
+          "<small>Чтобы найти совпадения, замени своё число в формуле на n, z или s.</small>";
+        return;
+      }
+      const students = student ? directory : roster(group);
+      const myGroup = student?.group || group;
+      const others = students.filter(
+        (s) =>
+          s !== student &&
+          (s.group !== myGroup || s.position !== me.position) &&
+          calculate(variables(s)) === value,
+      );
+      results.innerHTML = `<h3>Совпадения · ${others.length}</h3>
         ${others.map((s) => person(s, `<small>№ ${s.position} в списке</small>`)).join("") || "<small>У других студентов потока такого варианта нет.</small>"}`;
     }
-    body.oninput = compute;
+    rule.onchange = divisor.oninput = formula.oninput = compute;
     compute();
+    if (!me && !data.fullName) toggleProfile();
   }
 
   function reports(body, group) {
@@ -500,5 +689,5 @@ const utilities = (() => {
       ask(input.value.trim());
     };
   }
-  return { gallery, open };
+  return { gallery, open, findStudent };
 })();

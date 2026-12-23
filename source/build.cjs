@@ -116,6 +116,8 @@ const end =
   "\n" +
   read("utility-art.js") +
   "\n" +
+  read("variant-formula.js") +
+  "\n" +
   read("utilities.js") +
   "\n" +
   "\nboot.ready(initialize());</script></body></html>";

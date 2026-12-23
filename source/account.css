@@ -401,8 +401,20 @@ button:disabled {
 .choose-group select {
   padding-inline: 10px;
 }
-form[data-cloud="group"] .primary:disabled {
+form[data-cloud="group"] .primary:disabled,
+.register .primary:disabled {
   cursor: default;
+}
+.register .primary:disabled {
+  color: var(--muted);
+  background: var(--line);
+}
+.register form,
+.register .choose-group {
+  gap: 12px;
+}
+.register .entry-panel {
+  padding-block: 18px;
 }
 
 @media (min-width: 761px) {

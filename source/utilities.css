@@ -201,7 +201,37 @@ dialog:has(.utility-panel) {
   background: #f0ebff;
   border-radius: 14px;
   padding: 16px;
-  margin-bottom: 18px;
+}
+.utility-results:empty {
+  display: none;
+}
+.variant-site {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.utility-answer .ib {
+  color: #5433a1;
+  flex: none;
+}
+.utility-answer .line {
+  gap: 8px;
+}
+.utility-answer form {
+  margin-top: 12px;
+}
+.utility-answer form .line {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.variant-formula small {
+  margin-top: 6px;
+}
+.variant-formula input {
+  font-family: ui-monospace, monospace;
 }
 .utility-answer strong {
   display: block;

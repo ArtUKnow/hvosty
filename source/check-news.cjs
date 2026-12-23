@@ -41,6 +41,9 @@ async function incoming(what) {
     await click("Войти в аккаунт");
     await p.evaluate(async () => {
       const info = await requestApi("register", {
+        fullName: "Иванов Иван Петрович",
+        faculty: "Институт №8",
+        group: "М8О-407Б-23",
         login: "student",
         password: "isolated-test",
       });

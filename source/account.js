@@ -29,7 +29,7 @@ function readLocal() {
     return null;
   }
 }
-function setProfile(payload) {
+function setProfile(payload, resumeTool = "") {
   const keepDate = account?.uid === payload.account.uid && tab === "home";
   account = payload.account;
   shelfMode = "all";
@@ -47,18 +47,27 @@ function setProfile(payload) {
     day = key();
     weekView = false;
   }
-  tab = "home";
+  tab = resumeTool ? "utilities" : "home";
   filter = "todo";
   reactionIndex.clear();
   beginNews();
   render();
   window.scrollTo(0, 0);
+  if (resumeTool) utilities.open(resumeTool);
 }
 let showInvite = false;
 
 function personalState() {
-  const { tasks, lessons, pet, sound, opened } = data;
-  return { tasks, lessons: lessons.filter((l) => !l.mai), pet, sound, opened };
+  const { tasks, lessons, pet, sound, opened, variantProfile } = data;
+  return {
+    tasks,
+    lessons: lessons.filter((l) => !l.mai),
+    pet,
+    sound,
+    opened,
+    ...(data.fullName && { fullName: data.fullName }),
+    ...(variantProfile && { variantProfile }),
+  };
 }
 
 function openLocal(previousDemo, { reset = false } = {}) {
@@ -340,21 +349,33 @@ async function fillGroupSwitch(select) {
     toast(err.message);
   }
 }
+function updateRegistrationHint(form) {
+  const { fullName, group } = form.elements;
+  const name = fullName.value.trim();
+  fullName.setCustomValidity(name ? "" : "Укажи ФИО.");
+  const student = group.value && utilities.findStudent(name, group.value);
+  form.querySelector("#name-hint").textContent = student
+    ? `Нашли тебя в группе ${student.group} под № ${student.position}.`
+    : "После регистрации найдём твой номер по ФИО и группе.";
+}
 async function fillGroups(form) {
+  const register = form.dataset.cloud === "register";
   const { faculty, course, group } = form.elements;
   const info = form.querySelector(".group-info"),
     submit = form.querySelector(".primary"),
     error = form.querySelector(".auth-error");
   form.classList.remove("groups-unavailable");
+  submit.disabled = true;
   info.textContent = "Загружаем группы МАИ…";
   try {
     const { groups, warning } = await catalogue();
     info.textContent = warning || "";
-    if (!form.isConnected || !dialog.open) return;
+    if (!form.isConnected || (!register && !dialog.open)) return;
     const matches = () => groups.filter((x) => x.fac === faculty.value);
     const hint = form.querySelector(".group-hint");
     const updateChoice = () => {
       submit.disabled = !group.value;
+      if (register) return updateRegistrationHint(form);
       const same = group.value && group.value === account.group;
       submit.textContent = same ? "Обновить расписание" : "Загрузить расписание";
       hint.textContent = !group.value
@@ -416,7 +437,7 @@ async function fillGroups(form) {
       '<button type="button" class="secondary wide" data-cloud="groups">Загрузить группы ещё раз</button>';
   }
 }
-function entry(register = false) {
+function entry(register = false, resumeTool = "") {
   showInvite = false;
   dialog.close();
   $(".toast").classList.remove("visible");
@@ -424,7 +445,7 @@ function entry(register = false) {
   document.body.classList.add("signed-out");
   $("header").innerHTML = "";
 
-  $("main").innerHTML = `<section class="entry ${register ? "register" : ""}">
+  $("main").innerHTML = `<section class="entry ${register ? "register" : ""}" data-tool="${esc(resumeTool)}">
  <div class="entry-art"><div class="logo">${logo}хвосты</div>
  <div class="slogan">А что нам<br>задали?</div>
  <span class="aside-note">я опять не записал</span>
@@ -437,13 +458,17 @@ function entry(register = false) {
  <p>${
    register
      ? hasRecords
-       ? "Когда создашь аккаунт, в него перейдут твои задачи, расписание и открытые ачивки."
+       ? "В аккаунт перейдут твои задачи, личные пары и ачивки. Расписание загрузим для выбранной группы."
        : "Когда войдёшь с другого устройства, твои задачи и пары будут на месте."
      : hasRecords
        ? "После входа ты увидишь задачи из аккаунта, а гостевые записи снова появятся, когда выйдешь из него в этом браузере."
        : "Войди, чтобы увидеть свои задачи и расписание."
  }</p>
  <form data-cloud="${register ? "register" : "login"}">
+ ${register ? `${picker()}<label>ФИО
+   <input name="fullName" required autocomplete="name" maxlength="160" placeholder="Фамилия Имя Отчество" aria-describedby="name-hint">
+   <small id="name-hint" role="status"></small>
+ </label>` : ""}
  <label>Логин<input name="login" required autocomplete="username" minlength="3" maxlength="32" placeholder="${register ? "От 3 до 32 символов" : "Твой логин"}"></label>
  <label>Пароль<div class="pass"><input name="password" type="password" required autocomplete="${register ? "new" : "current"}-password" minlength="8" maxlength="128" placeholder="${register ? "От 8 символов" : "Твой пароль"}"><button type="button" data-cloud="eye" aria-label="Показать пароль">${icon("Eye", 19)}</button></div></label>
  <small class="auth-error" role="alert"></small>
@@ -451,6 +476,12 @@ function entry(register = false) {
  </form>
  <button class="link swap" data-cloud="${register ? "enter" : "signup"}">${register ? "Уже есть аккаунт? Войти" : "Зарегистрироваться"}</button>
  </div></section>`;
+  if (register) {
+    const form = $(".entry form");
+    form.elements.fullName.oninput = () => updateRegistrationHint(form);
+    updateRegistrationHint(form);
+    fillGroups(form);
+  }
   window.scrollTo(0, 0);
 }
 async function initialize() {
@@ -584,12 +615,10 @@ async function handle(route, button, values = {}) {
     await currentSave;
     if (failed) throw Error(failed);
     if (route === "register") {
+      const fullName = values.fullName.trim().replace(/\s+/g, " ");
+      delete values.fullName;
       values.state = personalState();
-      if (account.group)
-        Object.assign(values, {
-          group: account.group,
-          faculty: account.faculty,
-        });
+      values.state.fullName = fullName;
     }
     const result = await requestApi(route, values);
     dialog.close();
@@ -606,7 +635,7 @@ async function handle(route, button, values = {}) {
         /* Storage is disabled. The account is already saved. */
       }
     }
-    setProfile(result);
+    setProfile(result, button.closest("[data-tool]")?.dataset.tool);
   } catch (e) {
     if (area) area.textContent = e.message;
     else toast(e.message);
@@ -643,10 +672,11 @@ document.addEventListener("click", (e) => {
       button.closest(".sync-invite").remove();
       break;
     case "signup":
-      entry(true);
-      break;
     case "enter":
-      entry();
+      entry(
+        button.dataset.cloud === "signup",
+        button.closest("[data-tool]")?.dataset.tool,
+      );
       break;
     case "groups":
       fillGroups(button.closest("form"));

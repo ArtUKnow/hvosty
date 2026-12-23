@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const url = process.argv[2] || "http://127.0.0.1:18548/";
 const login = "tester_" + crypto.randomBytes(8).toString("hex"),
+  fullName = "Жукова Александра Петровна",
   password = crypto.randomBytes(18).toString("hex");
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
@@ -22,6 +23,15 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     const p = await open();
     const submit = () => p.click("form .primary");
     const credentials = async () => {
+      if (await p.isVisible(".register")) {
+        await p.waitForSelector(".register [name=faculty]:enabled");
+        if (!(await p.inputValue(".register [name=group]"))) {
+          await p.selectOption(".register [name=faculty]", { label: "8" });
+          await p.selectOption(".register [name=course]", "4");
+          await p.selectOption(".register [name=group]", "М8О-407Б-23");
+        }
+        await p.fill(".register [name=fullName]", fullName);
+      }
       await p.fill("[name=login]", login);
       await p.fill("[name=password]", password);
       await submit();
@@ -74,7 +84,7 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     await p.waitForSelector(".sync-invite");
     await p.click(".task-rows .tick");
     await p.click(".task-reaction .cross");
-    const before = await p.evaluate(() => personalState());
+    const before = { ...(await p.evaluate(() => personalState())), fullName };
     const maiCount = await p.evaluate(
       () => data.lessons.filter((l) => l.mai).length,
     );
@@ -83,6 +93,8 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     assert(before.tasks[0].done);
     await p.click(".sign-in");
     await p.click(".swap");
+    await p.waitForSelector(".register [name=group]:enabled");
+    assert.equal(await p.inputValue(".register [name=group]"), "М8О-407Б-23");
     await credentials();
     await p.waitForSelector(".avatar");
     assert.deepEqual(await p.evaluate(() => personalState()), before);

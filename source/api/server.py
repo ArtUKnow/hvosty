@@ -34,6 +34,9 @@ with sqlite3.connect(DB, timeout=10) as init:
       token TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, fetched INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS student_directory (
+      grp TEXT NOT NULL, name_key TEXT NOT NULL, position INTEGER NOT NULL CHECK(position > 0),
+      PRIMARY KEY(grp, name_key), UNIQUE(grp, position));
     ''')
     init.executescript(SCHEMA)
 init.close()
@@ -146,11 +149,22 @@ def mai(group='', refresh=False):
     return data,g.now,None
 
 
-def group_data(obj):
+def selected_group(obj):
     group,fac = obj.get('group'),obj.get('faculty')
+    if not group or not fac:
+        raise Problem('Выбери группу МАИ.')
     if not any(s['name']==group and s['fac']==fac for s in mai()[0]):
         raise Problem('Проверь, к какому институту относится группа, и выбери её из списка.')
+    return fac,group
+
+
+def group_data(obj):
+    fac,group = selected_group(obj)
     return fac,group,mai(group,True)
+
+
+def student_key(name):
+    return ' '.join(name.casefold().replace('ё', 'е').split())
 
 
 def profile(row, schedule=None):
@@ -162,9 +176,17 @@ def profile(row, schedule=None):
         except Problem as exc:
             schedule = ([],None,exc.msg)
     lessons,ts,warning = schedule or ([],None,None)
+    state = json.loads(row['state'])
+    name = state.get('fullName')
+    student = None
+    if row['grp'] and isinstance(name, str) and name:
+        match = g.db.execute('SELECT position FROM student_directory WHERE grp=? AND name_key=?',
+                             (row['grp'], student_key(name))).fetchone()
+        if match:
+            student = dict(group=row['grp'], fullName=name, position=match['position'])
     return jsonify(account=dict(login=row['login'], demo=row['login'] is None, uid=row['id'],
-                    faculty=row['faculty'], group=row['grp'], updated=ts, warning=warning),
-                    lessons=lessons,state=json.loads(row['state']),revision=row['revision'])
+                    faculty=row['faculty'], group=row['grp'], student=student, updated=ts, warning=warning),
+                    lessons=lessons,state=state,revision=row['revision'])
 
 
 def start(row,schedule=None):
@@ -180,9 +202,16 @@ def start(row,schedule=None):
     return resp
 
 
-def validate(obj):
+def validate(obj, require_name=False):
     if not isinstance(obj,dict):
         raise Problem('Сервер не смог прочитать записи.')
+    if require_name or 'fullName' in obj:
+        name = obj.get('fullName')
+        if not isinstance(name, str) or not name.strip():
+            raise Problem('Укажи ФИО.')
+        if len(name) > 160:
+            raise Problem('В ФИО может быть до 160 символов.')
+        obj['fullName'] = ' '.join(name.split())
     obj['pet'] = 'cat'
     if not isinstance(obj.get('opened'),list) or not all(k in ('nerd','panic','six','cool','tiger','peng','cry','rest') for k in obj['opened']):
         raise Problem('Не удалось сохранить открытые ачивки.')
@@ -243,10 +272,10 @@ def register():
     login,password=credentials()
     # Create the account and its guest records together. Imported classes stay separate.
     initial = request.json.get('state', dict(tasks=[],lessons=[],sound=False,opened=['nerd']))
-    state = validate(initial)
-    fac = group = schedule = None
-    if request.json.get('group'):
-        fac,group,schedule = group_data(request.json)
+    if isinstance(initial, dict) and 'fullName' in request.json:
+        initial['fullName'] = request.json['fullName']
+    state = validate(initial, require_name=True)
+    fac,group = selected_group(request.json)
     hashed=generate_password_hash(password,method='scrypt')
     try:
         with g.db:
@@ -254,7 +283,7 @@ def register():
                              (login,hashed,fac,group,state)).lastrowid
     except sqlite3.IntegrityError as exc:
         raise Problem('Этот логин уже занят. Придумай другой или войди в свой аккаунт.',409) from exc
-    return start(g.db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone(),schedule)
+    return start(g.db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone())
 
 
 @app.post('/api/login')
@@ -302,7 +331,8 @@ def update():
         text=compact(state)
     else:
         fac,group=row['faculty'],row['grp']
-        text=validate(obj.get('state'))
+        # Older accounts can still save their planner without a name.
+        text=validate(obj.get('state'), require_name=bool(json.loads(row['state']).get('fullName')))
     with g.db:
         changed=g.db.execute('UPDATE users SET state=?,faculty=?,grp=?,revision=revision+1 WHERE id=? AND revision=?',
                              (text,fac,group,row['id'],row['revision'])).rowcount
