@@ -73,7 +73,9 @@ const output = process.argv[3];
     for (const [width, height] of [
       [320, 568],
       [361, 780],
+      [375, 812],
       [375, 844],
+      [390, 832],
       [390, 844],
       [521, 780],
       [768, 780],
@@ -107,6 +109,20 @@ const output = process.argv[3];
           "time columns line up",
         );
       }
+      const hint = p.locator(".task-hint");
+      assert.equal(
+        await hint.locator("strong").isVisible(),
+        width > 800 || height >= 780,
+      );
+      assert.equal(
+        await hint.locator("p").isVisible(),
+        width > 800 || height >= 832,
+      );
+      const background = (el) => getComputedStyle(el).backgroundColor;
+      assert.equal(
+        await hint.evaluate(background),
+        await p.locator(".plan .days").evaluate(background),
+      );
       const cat = await p.locator(".start-tasks .start-cat").boundingBox();
       const addTask = await p.locator(".start-tasks .primary").boundingBox();
       assert(
@@ -147,6 +163,11 @@ const output = process.argv[3];
         assert(Math.abs(center(pick) - center(schedule)) < 1);
         assert(Math.abs(center(addTask) - center(tasks)) < 1);
         assert(Math.abs(addTask.y - pick.y) < 1);
+        const title = await p.locator(".start-tasks h2").boundingBox();
+        const panel = await hint.boundingBox();
+        const above = panel.y - title.y - title.height;
+        const below = addTask.y - panel.y - panel.height;
+        assert(Math.abs(above - below) < 1, "task hint centered vertically");
       }
     }
     await p.setViewportSize({ width: 390, height: 844 });

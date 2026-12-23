@@ -470,14 +470,18 @@ function statistics() {
 function startTasks() {
   return `<section class="card start-tasks">
     <h2>${navDrawing("tasks")}Задачи</h2>
-    <div class="start-cat" aria-hidden="true">
-      <img src="${images.nerd}" alt="">
-      <svg viewBox="0 0 160 80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
-        <path stroke="#1746ba" d="M22 30 10 21m20 1-4-13M16 40 6 38"/>
-        <path fill="#ffdf67" stroke="#192238" stroke-width="2" d="m134 7 3 10 10 3-10 3-3 10-3-10-10-3 10-3z"/>
-      </svg>
+    <div class="task-hint">
+      <div>
+        <strong>Что задали?</strong>
+        <p>Запиши задание, пока помнишь детали.</p>
+      </div>
+      <div class="start-cat" aria-hidden="true">
+        <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3">
+          <path d="M27 21l-5-14M19 27L6 18M15 35 5 34"/>
+        </svg>
+        <img src="${images.nerd}" alt="">
+      </div>
     </div>
-    <p>Что нужно сдать <br>и к какому сроку?</p>
     ${newTaskButton}
   </section>`;
 }
