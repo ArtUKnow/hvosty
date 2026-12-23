@@ -376,12 +376,23 @@ h1 {
   color: var(--ink);
   font-size: 17px;
 }
-.days .today {
+.days .today:not(.chosen) {
+  background: #d9e5ff;
+  color: #10368f;
+}
+.days .chosen {
   background: var(--blue);
   color: white;
+  font-weight: 850;
 }
-.days .today b {
-  color: white;
+.days :is(.today, .chosen) b {
+  color: inherit;
+}
+.days .free-day {
+  color: #b12828;
+}
+.days .chosen .free-day {
+  color: #ffbaba;
 }
 .pairs {
   margin-top: 17px;
@@ -433,13 +444,6 @@ h1 {
 .numbers span {
   font: 750 16px Manrope;
   letter-spacing: -0.03em;
-}
-.single {
-  max-width: 780px;
-  margin: auto;
-}
-.single .plan {
-  padding: 28px 34px;
 }
 .filters {
   gap: 8px;
@@ -709,8 +713,14 @@ textarea {
   transform: translate(-50%, 0);
 }
 @media (hover: hover) {
+  .days button:not(.chosen):hover {
+    background: var(--tint-blue);
+    color: #10368f;
+  }
+  .days .today:not(.chosen):hover {
+    background: #c9daff;
+  }
   nav button:hover,
-  .days button:not(.today):hover,
   .ib:hover,
   .secondary:hover,
   .filters button:hover {

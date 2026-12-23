@@ -77,7 +77,6 @@ let tab = "home",
 const tabs = {
   home: ["House", "Главная"],
   tasks: ["ListTodo", "Задачи"],
-  plan: ["CalendarDays", "Пары"],
   stats: ["ChartNoAxesColumn", "Итоги"],
   memes: ["Images", "Мемы"],
 };
@@ -283,7 +282,7 @@ const daily = (k) =>
     .filter((t) => t.date === k)
     .sort((a, b) => a.time.localeCompare(b.time));
 const needsGroup = () => hosted && !account?.group;
-function weekStrip(date) {
+function weekStrip(date, showFreeDays) {
   const today = key(),
     start = weekStart(date);
   const dates = new Set(data.lessons.map((l) => l.date));
@@ -295,16 +294,13 @@ function weekStrip(date) {
       .map((label, i) => {
         const k = shift(i, start);
         const planned = dates.has(k);
+        const free = showFreeDays && !planned;
         const current = k === today;
         const selected = !weekView && k === date;
-        const hint = planned
-          ? ", есть пары"
-          : needsGroup() || account?.warning
-            ? ""
-            : ", без пар";
+        const hint = planned ? ", есть пары" : free ? ", без пар" : "";
         return `<button data-a="day:${k}" aria-label="${fmt(k)}${hint}"
       ${current ? 'aria-current="date"' : ""} aria-pressed="${selected}"
-      class="${current ? "today" : ""} ${selected ? "chosen" : ""} ${planned ? "planned" : ""}">${label}<b>${Number(k.slice(-2))}</b></button>`;
+      class="${current ? "today" : ""} ${selected ? "chosen" : ""}"><span${free ? ' class="free-day"' : ""}>${label}</span><b>${Number(k.slice(-2))}</b></button>`;
       })
       .join("") +
     "</div>" +
@@ -325,8 +321,12 @@ function monthLabel(date) {
   const label = split ? month(start) + " – " + month(end) : month(start);
   return label[0].toUpperCase() + label.slice(1);
 }
-function monthButton(date) {
-  return `<button class="jump" data-a="jump" aria-label="Выбрать дату, неделя ${weekLabel(date)}" title="Выбрать дату">${monthLabel(date)}</button>`;
+function dateControls(date) {
+  const back = date !== key() || weekView;
+  return `<div class="date-controls">
+    <button class="jump" data-a="jump" aria-label="Выбрать дату, неделя ${weekLabel(date)}" title="Выбрать дату">${monthLabel(date)}</button>
+    ${back ? `<button class="back-today" data-a="today" title="Вернуться к сегодняшней дате">${icon("Undo2", 17)}<span>Сегодня</span></button>` : ""}
+  </div>`;
 }
 function periodSwitch() {
   return `<div class="period" role="group" aria-label="Период расписания">
@@ -449,9 +449,9 @@ function schedule() {
       nearLink = `<button class="link near" data-a="day:${near}">К занятиям · ${fmt(near)}</button>`;
   }
   return `<section class="card plan ${blank ? "start-plan" : ""}" aria-label="Расписание">
-    ${heading(navDrawing("plan") + "Расписание", monthButton(day) + (blank ? "" : periodSwitch()))}
+    ${heading(navDrawing("plan") + "Расписание", dateControls(day) + (blank ? "" : periodSwitch()))}
     ${account?.warning ? '<small role="alert">' + esc(account.warning) + "</small>" : ""}
-    ${weekStrip(day)}
+    ${weekStrip(day, !blank && !account?.warning)}
     ${content}${nearLink}
     ${action}
   </section>`;
@@ -548,8 +548,7 @@ function statistics() {
 <h2>Итоги недели</h2><img src="${images.tiger}" alt="Тигр делится новостями с собакой в аудитории"><p>${caption}</p><button class="primary" data-a="meme:tiger">Сделать мем ${icon("Share2", 18)}</button></section>`;
 }
 function homeScreen() {
-  const noSchedule = !account?.group && !data.lessons.length;
-  return `<div class="grid home-grid ${noSchedule ? "first-visit" : "planner"}">
+  return `<div class="grid home-grid">
       <div class="stack agenda">${schedule()}</div>
       <div class="stack work">${taskPanel()}${data.tasks.length ? syncInvite() + progress() : ""}</div>
     </div>`;
@@ -570,11 +569,9 @@ function render() {
           '<aside class="stack">' +
           progress() +
           "</aside></div>"
-        : tab === "plan"
-          ? '<div class="single">' + schedule() + "</div>"
-          : tab === "stats"
-            ? '<div class="grid">' + statistics() + "</div>"
-            : collection());
+        : tab === "stats"
+          ? '<div class="grid">' + statistics() + "</div>"
+          : collection());
   polishViews();
 }
 // Keep the actual parent nodes so going back preserves the joke, focus and fields.
@@ -784,8 +781,50 @@ function field(name, title, value = "", type = "text", extra = "") {
     "></label>"
   );
 }
-function form(t, pair = false) {
+const otherSubject = "Другое";
+function subjectName(value) {
+  return value.trim().replace(/\s+/g, " ");
+}
+function scheduleSubjects(lessons) {
+  const names = new Map();
+  for (const { mai, subject } of lessons) {
+    if (!mai) continue;
+    const name = subjectName(subject);
+    const key = name.toLocaleLowerCase("ru");
+    if (key && key !== otherSubject.toLocaleLowerCase("ru") && !names.has(key))
+      names.set(key, name);
+  }
+  return [...names.values()].sort((a, b) => a.localeCompare(b, "ru"));
+}
+function taskFields(t, subject, names) {
+  const key = subjectName(subject).toLocaleLowerCase("ru");
+  const selected = names.find((name) => name.toLocaleLowerCase("ru") === key);
+  const custom = selected || subject === otherSubject ? "" : subject;
+  return (
+    field(
+      "title",
+      "Задача",
+      t?.title,
+      "text",
+      'placeholder="Что нужно сдать?"',
+    ) +
+    `${t?.note ? "" : '<button type="button" class="add-description">' + icon("Plus", 16) + "Добавить описание</button>"}
+    <label class="description" ${t?.note ? "" : "hidden"}>Описание<textarea name="note" rows="3" maxlength="1500" placeholder="Что важно не забыть?">${esc(t?.note)}</textarea></label>
+    <div class="task-subject">
+      <label for="subject-choice">Предмет</label>
+      <div class="subject-choice">
+        <select id="subject-choice" name="subject">
+          <option>${otherSubject}</option>
+          ${names.map((name) => `<option ${name === selected ? "selected" : ""}>${esc(name)}</option>`).join("")}
+        </select>
+        <input name="customSubject" aria-label="Свой предмет" autocomplete="off" placeholder="Свой предмет" maxlength="70" value="${esc(custom)}">
+      </div>
+    </div>`
+  );
+}
+function form(t, pair = false, subject = t?.subject || "") {
   const kind = pair ? "пару" : "задачу";
+  const names = scheduleSubjects(data.lessons);
   show(
     "<h2>" +
       (t ? "Изменить " + kind : pair ? "Добавить пару" : "Новая задача") +
@@ -795,24 +834,17 @@ function form(t, pair = false) {
       (t?.id || "") +
       '">' +
       (pair
-        ? ""
-        : field(
-            "title",
-            "Задача",
-            t?.title,
+        ? field(
+            "subject",
+            "Предмет",
+            subject,
             "text",
-            'placeholder="Что нужно сдать?"',
-          )) +
-      field(
-        "subject",
-        "Предмет",
-        t?.subject,
-        "text",
-        'list="subjects" placeholder="Например, физика"',
-      ) +
-      '<datalist id="subjects">' +
-      subjects.map((s) => "<option>" + s + "</option>").join("") +
-      "</datalist>" +
+            'list="subjects" autocomplete="off" placeholder="Введи предмет"',
+          ) +
+          '<datalist id="subjects">' +
+          names.map((name) => `<option>${esc(name)}</option>`).join("") +
+          "</datalist>"
+        : taskFields(t, subject, names)) +
       (pair
         ? '<div class="two">' +
           field(
@@ -840,11 +872,7 @@ function form(t, pair = false) {
         "time",
       ) +
       "</div>" +
-      (pair
-        ? field("end", "Конец", t?.end || "10:30", "time")
-        : '<label>Заметка<textarea name="note" rows="3" maxlength="1500" placeholder="Что важно не забыть?">' +
-          esc(t?.note) +
-          "</textarea></label>") +
+      (pair ? field("end", "Конец", t?.end || "10:30", "time") : "") +
       '<small role="alert"></small><button class="primary">' +
       (t ? "Сохранить" : pair ? "Добавить пару" : "Создать задачу") +
       "</button></form>",
@@ -979,6 +1007,11 @@ dialog.addEventListener("submit", (e) => {
       return;
     }
   }
+  if (!pair) {
+    if (o.subject === otherSubject && o.customSubject)
+      o.subject = o.customSubject;
+    delete o.customSubject;
+  }
   if (pair && o.time >= o.end) {
     f.querySelector("[role=alert]").textContent =
       "Пара должна закончиться позже, чем началась.";
@@ -993,9 +1026,9 @@ dialog.addEventListener("submit", (e) => {
   if (pair) {
     day = o.date;
     weekView = false;
-    if (tab !== "home") tab = "plan";
+    tab = "home";
   } else if (!old) {
-    if (tab === "plan" || tab === "memes") tab = "tasks";
+    if (tab === "memes") tab = "tasks";
     filter = "todo";
     selectedSubject = "";
     if (tab === "home" && !homeTasks().slice(0, 4).includes(a.at(-1)))
@@ -1120,6 +1153,20 @@ document.addEventListener("click", async (e) => {
       break;
     case "settings":
       settings();
+      return;
+    case "reset-demo":
+      if (!localMode) return;
+      confirmAction(
+        "Начать с нуля?",
+        "В этом браузере удалятся задачи, расписание и прогресс демо. Настройки вернутся к исходным. Записи в аккаунте сохранятся.",
+        "confirm-reset-demo",
+        "Сбросить демо",
+      );
+      return;
+    case "confirm-reset-demo":
+      if (!localMode) return;
+      dialog.close();
+      openLocal(null, { reset: true });
       return;
     case "sound":
       data.sound = !data.sound;
@@ -1304,7 +1351,7 @@ setInterval(() => {
   if (
     !document.querySelector("button:focus-visible, .subject-filter:focus") &&
     !$(".subject-filter")?.value &&
-    ["home", "plan", "tasks"].includes(tab)
+    ["home", "tasks"].includes(tab)
   )
     render();
 }, 60000);

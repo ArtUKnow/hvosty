@@ -60,7 +60,7 @@ const { chromium } = require("playwright-core"),
     await first("later:");
     await first("move:");
     await c("close");
-    await c("nav:plan");
+    await c("nav:home");
     await first("pair:");
     await first("editpair:");
     await f("room", "А-123");
@@ -97,7 +97,19 @@ const { chromium } = require("playwright-core"),
     await c("add");
     await shot("form");
     await f("title", "Тестовый доклад");
-    await f("subject", "Химия");
+    assert.deepEqual(
+      await p.evaluate(() =>
+        scheduleSubjects([
+          { mai: true, subject: "Численные методы" },
+          { mai: true, subject: " численные  МЕТОДЫ " },
+          { mai: true, subject: " " },
+          { subject: "Личная пара" },
+        ]),
+      ),
+      ["Численные методы"],
+    );
+    await f("customSubject", "Химия");
+    await p.click(".add-description");
     await f("note", "Сделать график <img onerror=alert()>");
     await submit();
     await p.reload();
@@ -105,6 +117,12 @@ const { chromium } = require("playwright-core"),
     const t = (await stored()).tasks.at(-1);
     await c("detail:" + t.id);
     await first("edit:");
+    eq(await p.inputValue("[name=customSubject]"), "Химия");
+    eq(
+      await p.inputValue("[name=note]"),
+      "Сделать график <img onerror=alert()>",
+    );
+    assert(await p.locator("[name=note]").isVisible());
     await f("title", "Доклад в четверг");
     await submit();
     await c("detail:" + t.id);
@@ -114,16 +132,23 @@ const { chromium } = require("playwright-core"),
     await c("settings");
     await c("sound");
     eq((await stored()).sound, true);
-    await c("close");
-    await p.evaluate(() => localStorage.clear());
+    await p.evaluate(() => localStorage.setItem("other-key", "keep"));
+    await c("reset-demo");
+    await c("back");
+    eq((await stored()).tasks.length, 7);
+    await c("reset-demo");
+    await c("confirm-reset-demo");
+    await p.waitForSelector(".start-plan");
+    eq((await stored()).sound, false);
+    eq(await p.evaluate(() => localStorage.getItem("other-key")), "keep");
     await p.reload();
-    await p.waitForSelector(".first-visit");
+    await p.waitForSelector(".start-plan");
     eq((await stored()).tasks.length, 0);
     eq((await stored()).lessons.length, 0);
     await require("./test-fixture.cjs")(p);
     for (const w of [320, 375, 390, 800, 820, 1024, 1440]) {
       await p.setViewportSize({ width: w, height: w > 1200 ? 1020 : 760 });
-      for (const a of ["home", "plan", "memes", "tasks", "stats"]) {
+      for (const a of ["home", "memes", "tasks", "stats"]) {
         await c("nav:" + a);
         await p.evaluate(() => document.fonts.ready);
         const overflow = await p.evaluate(() =>

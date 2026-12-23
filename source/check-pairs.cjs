@@ -12,6 +12,21 @@ const url =
     await p.goto(url, { timeout: 30000 });
     await require("./test-fixture.cjs")(p);
     await p.locator("main:not([inert])").waitFor();
+    const freeDay = p.locator(".days .free-day").first();
+    const color = (element) =>
+      element.evaluate((el) => getComputedStyle(el).color);
+    assert.equal(await color(freeDay), "rgb(177, 40, 40)");
+    await freeDay.click();
+    assert.equal(
+      await color(p.locator(".days .chosen .free-day")),
+      "rgb(255, 186, 186)",
+    );
+    assert.equal(
+      await color(p.locator(".days .chosen b")),
+      "rgb(255, 255, 255)",
+    );
+    assert.equal(await p.innerText(".plan .empty b"), "Пар нет");
+    await p.locator(".days .today").click();
     const open = async (i) => {
       await p.locator(".lesson").nth(i).click();
       await p.locator(".pair-joke img").evaluate((img) => img.decode());
@@ -27,7 +42,6 @@ const url =
       );
       await p.screenshot({ path: name + ".png" });
     };
-    await p.locator('nav [data-a="nav:plan"]').click();
     assert.deepEqual(await p.locator(".lesson-kind").allTextContents(), [
       "ЛК",
       "ЛР",
@@ -54,7 +68,6 @@ const url =
       assert.notEqual(await open(i), msg);
       await close();
     }
-    await p.locator('nav [data-a="nav:plan"]').click();
     for (const [width, height] of [
       [1440, 900],
       [320, 568],

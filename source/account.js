@@ -29,9 +29,8 @@ function readLocal() {
     return null;
   }
 }
-function setProfile(payload, initialTab = "home") {
-  const keepDate =
-    account?.uid === payload.account.uid && ["plan", "home"].includes(tab);
+function setProfile(payload) {
+  const keepDate = account?.uid === payload.account.uid && tab === "home";
   account = payload.account;
   shelfMode = "all";
   selectedSubject = "";
@@ -48,7 +47,7 @@ function setProfile(payload, initialTab = "home") {
     day = key();
     weekView = false;
   }
-  tab = initialTab;
+  tab = "home";
   filter = "todo";
   reactionIndex.clear();
   render();
@@ -61,11 +60,11 @@ function personalState() {
   return { tasks, lessons: lessons.filter((l) => !l.mai), pet, sound, opened };
 }
 
-function openLocal(previousDemo) {
+function openLocal(previousDemo, { reset = false } = {}) {
   localMode = true;
   showInvite = false;
   storageError = false;
-  const saved = readLocal();
+  const saved = reset ? null : readLocal();
   data = saved || blankPlanner();
   // Retain personal edits from the former temporary profile, never its samples.
   if (!saved && previousDemo?.account?.demo) {
@@ -92,6 +91,8 @@ function openLocal(previousDemo) {
   weekView = false;
   filter = "todo";
   reactionIndex.clear();
+  taps = 0;
+  currentMeme = null;
   if (!storageError) save();
   render();
   window.scrollTo(0, 0);
@@ -397,6 +398,7 @@ function settings() {
   ${localMode ? "<small>Задачи и пары хранятся в этом браузере.</small>" : ""}
   ${hosted ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}${account.group ? esc(account.group) + " · " + esc(account.faculty) : "Выбрать группу МАИ"}${icon("ChevronRight", 18)}</button>` : ""}
   <button class="account-row" data-a="sound" aria-pressed="${data.sound}">${icon(data.sound ? "Volume2" : "VolumeX")} Звук реакций · ${data.sound ? "вкл" : "выкл"}</button>
+  ${localMode ? `<button class="account-row" data-a="reset-demo">${icon("RotateCcw")}Сбросить демо</button>` : ""}
   <small class="auth-error" role="alert"></small>
   ${localMode ? (hosted ? '<button class="secondary wide" data-cloud="signup">Создать аккаунт</button>' : "") : '<button class="secondary wide" data-cloud="exit">' + icon("LogOut", 18) + "Выйти</button>"}</div>`);
 }
@@ -426,11 +428,11 @@ async function handle(route, button, values = {}) {
       showInvite = false;
       await loadGuestSchedule(values);
       dialog.close();
-      if (tab !== "plan" && tab !== "home") {
+      if (tab !== "home") {
+        tab = "home";
         day = key();
         weekView = false;
       }
-      if (tab !== "home") tab = "plan";
       render();
       toast("Расписание подключено · " + account.group);
       return;
@@ -460,7 +462,7 @@ async function handle(route, button, values = {}) {
         /* Storage is disabled. The account is already saved. */
       }
     }
-    setProfile(result, route === "group" && tab !== "home" ? "plan" : "home");
+    setProfile(result);
     if (route === "group") toast("Расписание подключено · " + account.group);
   } catch (e) {
     if (area) area.textContent = e.message;

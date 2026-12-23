@@ -16,7 +16,7 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
       page.on("pageerror", (err) => errors.push(err.message));
       page.setDefaultTimeout(12000);
       await page.goto(url);
-      await page.waitForSelector("main:not([inert]) .first-visit");
+      await page.waitForSelector("main:not([inert]) .start-plan");
       return page;
     };
     const p = await open();
@@ -28,17 +28,18 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     };
     const logout = async () => {
       await p.click(".avatar");
+      assert.equal(await p.locator("[data-a=reset-demo]").count(), 0);
       await p.click("[data-cloud=exit]");
       await p.waitForSelector(".sign-in");
     };
     const add = async (title) => {
       await p.click("[data-a=add]");
       await p.fill("[name=title]", title);
-      await p.fill("[name=subject]", "Физика");
+      await p.fill("[name=customSubject]", "Физика");
       await submit();
     };
     assert.equal(await p.locator("[data-a=newpair]").count(), 0);
-    await p.click('[data-a="nav:plan"]');
+    assert.equal(await p.locator("nav [aria-current]").innerText(), "Главная");
     await p.click('[data-a="week:7"]');
     const chosenDate = await p.evaluate(() => day);
     await p.click(".group-link");
@@ -88,7 +89,7 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     assert.equal(await p.evaluate(() => data.lessons.length), maiCount + 1);
     assert.equal(await p.evaluate(() => account.group), "М8О-407Б-23");
     await logout();
-    await p.waitForSelector(".first-visit");
+    await p.waitForSelector(".start-plan");
     const q = await open();
     await add("Запись гостя");
     await p.click(".sync-invite [data-cloud=signup]");

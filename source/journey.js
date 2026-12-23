@@ -75,15 +75,21 @@ function polishViews() {
 function decorateDialog() {
   const form = dialog.querySelector("form[data-kind]");
   if (!form) return;
-  const { date } = form.elements;
-  const options = new Set([
-    ...data.lessons.map((l) => l.subject),
-    ...data.tasks.map((t) => t.subject),
-    ...subjects,
-  ]);
-  form
-    .querySelector("datalist")
-    .replaceChildren(...Array.from(options, (s) => new Option(s, s)));
+  const { date, subject, customSubject, note } = form.elements;
+  if (form.dataset.kind === "task") {
+    subject.onchange = () => {
+      customSubject.hidden = customSubject.disabled =
+        subject.value !== otherSubject;
+    };
+    subject.onchange();
+    const add = form.querySelector(".add-description");
+    if (add)
+      add.onclick = () => {
+        add.remove();
+        note.closest("label").hidden = false;
+        note.focus();
+      };
+  }
   const quick = document.createElement("div");
   quick.className = "shortcuts";
   for (const [label, n] of [
@@ -124,9 +130,8 @@ function decorateDialog() {
 function pairHomework(l) {
   const b = dialog.querySelector(".homework");
   b.onclick = () => {
-    form();
+    form(null, false, l.subject);
     const f = dialog.querySelector("form");
-    f.elements.subject.value = l.subject;
     if (l.date > key()) {
       f.elements.date.value = l.date;
       f.elements.date.onchange();
@@ -172,7 +177,8 @@ function unlockHelp(k) {
     dialog.close();
     if (k === "peng" && first) {
       day = first.date;
-      tab = "plan";
+      weekView = false;
+      tab = "home";
       render();
       pairDetail(first);
     } else if (action === "add") form();
