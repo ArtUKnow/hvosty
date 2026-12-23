@@ -684,6 +684,8 @@ function navDrawing(k) {
     tasks:
       '<rect x="4" y="4" width="16" height="18" rx="3" fill="#ffdc68"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#fff"/><path d="m8 13 3 3 5-6"/>',
     plan: '<rect x="2" y="4" width="20" height="17" rx="4" fill="white"/><path fill="#ff908b" d="M2 10V8q0-4 4-4h12q4 0 4 4v2Z"/><path d="M7 2v4m10-4v4M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1"/>',
+    utilities:
+      '<path d="M4 8V5q0-2 2-2h3l3 3h7q2 0 2 2v3H4Z" fill="#ffda5f"/><path d="M2 9h20l-1.6 10q-.2 2-2 2H5.6q-1.8 0-2-2Z" fill="#bda7ff"/><path d="m12 11 1.2 2.8L16 15l-2.8 1.2L12 19l-1.2-2.8L8 15l2.8-1.2Z" fill="white" stroke-width="1.3"/>',
     memes:
       '<path d="M4 10V3l5 3q3-1 6 0l5-3v7c7 15-23 15-16 0Z" fill="#ffbd75"/><path d="M8 10v2m8-2v2m-6 3q2 2 4 0M1 14h3m16 0h3"/>',
     stats: '<path d="M3 21v-8h5v8ZM10 21V8h5v13Zm7 0V3h5v18Z" fill="#71dab5"/>',

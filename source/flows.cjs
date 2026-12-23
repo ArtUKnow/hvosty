@@ -59,7 +59,9 @@ const { chromium } = require("playwright-core"),
     await c("detail:" + (await stored()).tasks[0].id);
     await first("later:");
     await first("move:");
-    await c("close");
+    assert(await p.locator(".task-reaction .panic").isVisible());
+    eq(await p.locator("dialog[open]").count(), 0);
+    await c("dismiss-reaction");
     await c("nav:home");
     await first("pair:");
     await first("editpair:");
@@ -85,7 +87,10 @@ const { chromium } = require("playwright-core"),
     for (let i = 0; i < 4; i++) {
       await first("done:");
       await shot("complete" + i);
-      await c("close");
+      assert(await p.locator(".progress + .task-reaction").isVisible());
+      eq(await p.locator("dialog[open]").count(), 0);
+      await c("dismiss-reaction");
+      eq(await p.locator(".task-reaction").count(), 0);
     }
     eq((await stored()).opened.length, 8);
     await c("nav:memes");

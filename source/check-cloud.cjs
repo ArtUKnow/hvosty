@@ -73,7 +73,7 @@ const login = "tester_" + crypto.randomBytes(8).toString("hex"),
     await add("Задание до регистрации");
     await p.waitForSelector(".sync-invite");
     await p.click(".task-rows .tick");
-    await p.click("dialog .cross");
+    await p.click(".task-reaction .cross");
     const before = await p.evaluate(() => personalState());
     const maiCount = await p.evaluate(
       () => data.lessons.filter((l) => l.mai).length,

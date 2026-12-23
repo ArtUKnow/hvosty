@@ -941,11 +941,11 @@ nav [aria-current] .nav-label:before {
 }
 .plan
   .inactive
-  :is(.time b, .time small, .time-separator, .lesson-kind, .lesson-name b) {
+  :is(.time b, .time small, .time-separator, .lesson-kind, .lesson-name b, .lesson-teacher) {
   color: var(--old-ink);
 }
 .inactive .time :is(b, small),
-.previous :is(.lesson-name b, .lesson-kind, .room) {
+.previous :is(.lesson-name b, .lesson-kind, .lesson-teacher, .room) {
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -1208,6 +1208,45 @@ nav [aria-current] .nav-label:before {
 }
 .work .sync-invite .link {
   margin: 0;
+}
+.card.task-reaction {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  text-align: center;
+  scroll-margin-block: 16px;
+  container-type: inline-size;
+}
+.task-reaction .photo {
+  aspect-ratio: 1.8;
+  max-height: 230px;
+}
+.task-reaction .photo em {
+  top: max(56px, 30%);
+  font-size: min(14cqw, 56px);
+  word-spacing: 18cqw;
+}
+.task-reaction .cross {
+  top: 10px;
+  right: 10px;
+  box-shadow: 0 1px 5px #1922381a;
+}
+.task-reaction-body {
+  padding: 20px 20px 16px;
+}
+.task-reaction h2 {
+  font-size: clamp(17px, 5cqw, 21px);
+}
+.task-reaction p {
+  margin: 8px auto 0;
+  max-width: 38ch;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.task-reaction .link {
+  margin: 8px 0 -6px;
 }
 .progress-cat {
   position: absolute;
@@ -1487,12 +1526,39 @@ nav [aria-current] .nav-label:before {
   top: 13.33%;
   color: var(--blue);
 }
-.news {
-  min-width: 0;
-  padding-top: calc(clamp(20px, 2.1vw, 30px) + 1px);
+.home-grid .news {
+  scroll-margin-block: 12px;
+  padding: clamp(20px, 2.1vw, 30px) 16px 16px;
 }
-.news-toggle {
-  display: none;
+.news .line {
+  margin-inline: 8px;
+}
+.news h2 button {
+  gap: inherit;
+  min-height: 44px;
+  margin-block: -6px;
+}
+.news-visibility {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--calendar-bg);
+  color: var(--muted);
+}
+.news-visibility::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.news-visibility[aria-expanded="false"] {
+  color: var(--blue);
+}
+.news-visibility[aria-expanded="false"] .icon {
+  transform: rotate(90deg);
+}
+.home-grid .news[data-view="hidden"] {
+  padding-block: 16px;
 }
 .news ol {
   list-style: none;
@@ -1501,11 +1567,58 @@ nav [aria-current] .nav-label:before {
   display: grid;
   gap: 12px;
 }
+.news li[inert] {
+  display: none;
+}
+.news li[inert]:nth-child(2) {
+  display: block;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  mask-image: linear-gradient(#000 10%, transparent);
+}
+.news li[inert] .news-card {
+  filter: blur(3px);
+}
+.news-toggle {
+  display: flex;
+  width: calc(100% + 32px);
+  height: 32px;
+  margin: 8px -16px -16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 19px 19px;
+  color: var(--blue);
+}
+.news ol + .news-toggle[aria-expanded="false"] {
+  margin-top: 0;
+}
+.news-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.news-toggle:focus-visible {
+  outline-offset: -3px;
+}
+.news-toggle:active {
+  transform: none;
+  background: var(--tint-blue);
+}
+@media (pointer: coarse) {
+  .news-toggle {
+    height: 40px;
+  }
+}
+@media (hover: hover) {
+  .news-visibility:hover,
+  .news .news-toggle:hover {
+    color: var(--blue);
+    background: var(--tint-blue);
+  }
+}
 .news-card {
   display: block;
   width: 100%;
-  border-radius: 20px;
-  padding: 18px 20px;
+  border-radius: 14px;
+  padding: 16px;
   text-align: left;
   border: 1px solid var(--line);
   background: #fff;
@@ -1592,38 +1705,15 @@ nav [aria-current] .nav-label:before {
 }
 @media (max-width: 800px) {
   .plan.card,
-  .home-grid .start-tasks {
+  .home-grid .start-tasks,
+  .home-grid .news {
     padding-block: 16px;
   }
-  .home-grid .news {
-    padding-block: 0;
-  }
   .news .line {
-    position: relative;
-    justify-content: flex-start;
-    gap: 12px;
-    min-height: 54px;
-  }
-  .news-toggle {
-    display: flex;
-    justify-content: flex-end;
-    position: absolute;
-    inset: 0;
-    border-radius: 20px;
-    color: var(--blue);
-    font-weight: 800;
-  }
-  .news-toggle .icon {
-    transform: rotate(90deg);
-  }
-  .news-toggle[aria-expanded="true"] .icon {
-    transform: rotate(-90deg);
-  }
-  .news:has([aria-expanded="false"]) li:not(:first-child) {
-    display: none;
+    margin-inline: 0;
   }
   .news ol {
-    margin: 0;
+    margin-top: 12px;
     gap: 10px;
   }
   .news-card {

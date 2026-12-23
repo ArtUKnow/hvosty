@@ -179,8 +179,8 @@
   overflow: hidden;
 }
 .news-card .keks-banner {
-  margin: 0 -20px 14px;
-  width: calc(100% + 40px);
+  margin: 0 -16px 12px;
+  width: calc(100% + 32px);
   border-radius: 0;
 }
 .news-card .news-kind strong {
@@ -209,12 +209,6 @@
 }
 .news-card small:empty {
   display: none;
-}
-@media (max-width: 800px) {
-  .news-card .keks-banner {
-    width: calc(100% + 32px);
-    margin: 0 -16px 12px;
-  }
 }
 @media (min-width: 540px) and (max-width: 800px) {
   .news-card:has(.keks-banner) {

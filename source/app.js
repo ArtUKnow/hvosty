@@ -73,10 +73,12 @@ let tab = "home",
   weekView = false,
   timer,
   currentMeme,
+  taskFeedback,
   actor;
 const tabs = {
   home: ["House", "Главная"],
   tasks: ["ListTodo", "Задачи"],
+  utilities: ["Sparkles", "Полезности"],
   stats: ["ChartNoAxesColumn", "Итоги"],
   memes: ["Images", "Ачивки"],
 };
@@ -238,11 +240,19 @@ function taskPanel() {
     ${newTaskButton}
   </section>`;
 }
-function newsPanel() {
-  if (!timetable.news.length) return "";
-  const expanded =
-    $('.news-toggle[aria-expanded="true"]')?.dataset.group === (account?.group || "");
+function newsPanel(view) {
   const { news } = timetable;
+  if (!news.length) return "";
+  const previous = $(".news")?.dataset;
+  const group = account?.group || "";
+  view ??= previous?.group === group ? previous.view : "preview";
+  const hidden = view === "hidden";
+  const expanded = view === "expanded" && news.length > 1;
+  const toggle = `data-a="toggle-news:${expanded ? "preview" : "expanded"}"
+    aria-expanded="${expanded}" aria-controls="news-list"`;
+  const title = navDrawing("news") + "Новости";
+  const visibility = hidden ? "Показать новости" : "Скрыть новости";
+  const toggleLabel = expanded ? "Свернуть новости" : `Развернуть новости (${news.length})`;
   const scenes = new Set();
   const items = news
     .map(
@@ -253,7 +263,7 @@ function newsPanel() {
         const live = item.source;
         const jump = item.rowId || item.dayLink;
         const action = jump ? `data-a="news:${i}" title="Открыть в расписании"` : 'data-news="list"';
-        return `<li>
+        return `<li${i && !expanded ? " inert" : ""}>
         <button class="news-card ${item.kind}${live ? " news-row" : ""}" ${action}>
           ${banner}
           <span class="news-meta">
@@ -268,17 +278,24 @@ function newsPanel() {
       },
     )
     .join("");
-  return `<aside class="news" aria-labelledby="news-title">
+  return `<aside class="news card" aria-labelledby="news-title" data-group="${esc(group)}" data-view="${view}">
     <div class="line">
-      <h2 id="news-title">${navDrawing("news")}Новости</h2>
-      <button class="news-toggle" data-a="toggle-news" data-group="${esc(account?.group)}"
-        aria-expanded="${expanded}" aria-controls="news-list" aria-labelledby="news-title news-count">
-        <span id="news-count" class="news-count">${news.length}</span>${icon("ChevronRight", 18)}
+      <h2 id="news-title">${!hidden && news.length > 1 ? `<button ${toggle}>${title}</button>` : title}</h2>
+      <button class="news-visibility" data-a="toggle-news:${hidden ? "preview" : "hidden"}"
+        aria-label="${visibility}" title="${visibility}" aria-expanded="${!hidden}" aria-controls="news-body">
+        ${icon(hidden ? "ChevronRight" : "X", 18)}
       </button>
     </div>
-    <ol id="news-list">${items}</ol>
-    ${news.some((item) => item.source) ? `<button class="link news-more" data-news="list">Все новости ${icon("ArrowRight", 16)}</button>` : ""}
-    ${newsStatus()}
+    <div id="news-body"${hidden ? " hidden" : ""}>
+      <ol id="news-list">${items}</ol>
+      ${news.some((item) => item.source) ? `<button class="link news-more" data-news="list">Все новости ${icon("ArrowRight", 16)}</button>` : ""}
+      ${newsStatus()}
+      ${news.length > 1 ? `<button class="news-toggle" ${toggle} aria-label="${toggleLabel}" title="${toggleLabel}">
+        <svg width="36" height="12" viewBox="0 0 36 12" aria-hidden="true">
+          <path d="M2 2l16 8 16-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>` : ""}
+    </div>
   </aside>`;
 }
 function list() {
@@ -434,17 +451,13 @@ function lessonRow(l) {
       ? "inactive cancelled"
       : "inactive previous";
   const kind = `<span class="lesson-kind">${esc(lessonKind(l.type))}</span>`;
-  const details = l.cancelled
-    ? '<span class="lesson-status">Отменено</span>'
-    : active && l.teacher
-      ? `<small>${esc(l.teacher)}</small>`
-      : "";
   return `<${tag} class="slot lesson ${state}" id="slot-${esc(l.id)}" ${attrs} ${live ? 'aria-current="time"' : ""}>
     ${lessonTime(l.time, l.end)}
     <span class="lesson-info">
       <span class="lesson-name"><b>${esc(l.subject)}</b>${kind}</span>
       ${l.change === "move" ? '<span class="moved-icon" role="img" aria-label="Новое время занятия" title="Новое время занятия">' + navDrawing("move") + "</span>" : ""}
-      ${details}
+      ${l.teacher ? `<small class="lesson-teacher">${esc(l.teacher)}</small>` : ""}
+      ${l.cancelled ? '<span class="lesson-status">Отменено</span>' : ""}
       ${l.noticeId ? '<small class="from-chat">Изменено · из чата</small>' : ""}
     </span>
     <span class="room">${esc(l.room || "—")}</span>
@@ -529,6 +542,19 @@ function schedule() {
     ${action}
   </section>`;
 }
+function taskReactionCard() {
+  if (!taskFeedback || !data.tasks.includes(taskFeedback.task)) return "";
+  const { task, k, caption } = taskFeedback;
+  return `<section class="task-reaction card" aria-labelledby="task-reaction-title">
+    ${btn("dismiss-reaction", "X", "Закрыть реакцию Кекса", "ib cross")}
+    ${memePhoto(k)}
+    <div class="task-reaction-body">
+      <h2 id="task-reaction-title">${art[k][0]}</h2>
+      <p>${esc(caption)}</p>
+      ${task.done ? `<button class="link" data-a="done:${esc(task.id)}">${icon("Undo2", 17)}Вернуть в работу</button>` : ""}
+    </div>
+  </section>`;
+}
 function progress() {
   const done = finished().length,
     n = data.tasks.length;
@@ -546,7 +572,7 @@ function progress() {
         Array.from({ length: n }, (_, i) => paw(i < done, 23)).join("") +
         "</div>"
       : `<svg class="long-trail" aria-hidden="true" viewBox="0 0 202 26" fill="none" stroke-width="7" stroke-linecap="round"><path d="M5 15Q40 3 82 14T197 11" stroke="#d3ddeb"/>${done ? '<path d="M5 15Q40 3 82 14T197 11" stroke="currentColor" pathLength="100" stroke-dasharray="' + (100 * done) / n + ' 100"/>' : ""}</svg>`;
-  return `<section class="progress"><div class="line"><b>Мой прогресс</b></div><div class="numbers">${done} <span>из ${n} сдано</span></div><div class="task-trail" role="progressbar" aria-label="Сдано задач" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${trail}</div><button class="progress-cat" data-a="pet:cool" aria-label="Погладить Кекса"><img src="${images.cool}" alt=""></button></section>`;
+  return `<section class="progress"><div class="line"><b>Мой прогресс</b></div><div class="numbers">${done} <span>из ${n} сдано</span></div><div class="task-trail" role="progressbar" aria-label="Сдано задач" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${trail}</div><button class="progress-cat" data-a="pet:cool" aria-label="Погладить Кекса"><img src="${images.cool}" alt=""></button></section>` + taskReactionCard();
 }
 function collection() {
   return (
@@ -657,7 +683,9 @@ function render() {
           "</aside></div>"
         : tab === "stats"
           ? '<div class="grid">' + statistics() + "</div>"
-          : collection());
+          : tab === "utilities"
+            ? utilities.gallery()
+            : collection());
   polishViews();
   const select = $(".group-switch select");
   if (select) fillGroupSwitch(select);
@@ -746,7 +774,8 @@ function toast(msg) {
   $(".toast").classList.add("visible");
   timer = setTimeout(() => $(".toast").classList.remove("visible"), 4500);
 }
-function change(msg) {
+function change(msg, feedback = null) {
+  taskFeedback = feedback;
   dialog.close();
   save();
   render();
@@ -781,16 +810,28 @@ function unlock(k) {
     save();
   }
 }
-function reaction(k, caption = "", action = "") {
+function memePhoto(k) {
+  return `<div class="photo ${k}"><img src="${images[k]}" alt="${art[k][0]}">${k === "six" ? "<em>6 &nbsp; 7</em>" : ""}</div>`;
+}
+function showTaskReaction(task, k, caption) {
+  $(".toast").classList.remove("visible");
+  unlock(k);
+  change("", { task, k, caption });
+  tone(k);
+  const card = $(".task-reaction");
+  card.querySelector(".cross").focus({ preventScroll: true });
+  card.scrollIntoView({ block: "nearest" });
+}
+function openMeme(k) {
   unlock(k);
   render();
   tone(k);
   currentMeme = {
     k,
-    caption: caption || (k === "tiger" ? numbers().caption : art[k][2]),
+    caption: k === "tiger" ? numbers().caption : art[k][2],
   };
   show(
-    `<div class="reaction"><div class="photo ${k}"><img src="${images[k]}" alt="${art[k][0]}">${k === "six" ? "<em>6 &nbsp; 7</em>" : ""}</div><h2>${art[k][0]}</h2><small class="edit-hint">Нажми на подпись, если хочешь её изменить.</small><button class="caption" data-a="caption" title="Изменить подпись">${esc(currentMeme.caption)} ${icon("Pencil", 15)}</button>${action}<div class="actions"><button class="primary" data-a="download">${icon("Download", 18)}Сохранить PNG</button>${navigator.share ? btn("share", "Share2", "Поделиться", "ib pale") : ""}</div><small role="alert"></small></div>`,
+    `<div class="reaction">${memePhoto(k)}<h2>${art[k][0]}</h2><small class="edit-hint">Нажми на подпись, если хочешь её изменить.</small><button class="caption" data-a="caption" title="Изменить подпись">${esc(currentMeme.caption)} ${icon("Pencil", 15)}</button><div class="actions"><button class="primary" data-a="download">${icon("Download", 18)}Сохранить PNG</button>${navigator.share ? btn("share", "Share2", "Поделиться", "ib pale") : ""}</div><small role="alert"></small></div>`,
   );
 }
 async function exportMeme(share) {
@@ -1149,6 +1190,7 @@ function complete(t) {
     t.example = false;
     filter = "todo";
     change("Задача вернулась в список «В работе»");
+    $(`[data-a="detail:${CSS.escape(t.id)}"]`)?.focus();
     return;
   }
   t.done = key();
@@ -1177,14 +1219,7 @@ function complete(t) {
               "Ты ставишь галочку, а я ловлю мышку.",
               "Раз уж мы встали, давай заглянем в холодильник.",
             ][finished().length % 3];
-  save();
-  reaction(
-    k,
-    msg,
-    '<button class="link" data-a="done:' +
-      t.id +
-      '">Вернуть в работу</button>',
-  );
+  showTaskReaction(t, k, msg);
 }
 let taps = 0;
 document.addEventListener("click", async (e) => {
@@ -1200,6 +1235,14 @@ document.addEventListener("click", async (e) => {
     case "close":
       dialog.close();
       return;
+    case "utility":
+      utilities.open(v);
+      return;
+    case "dismiss-reaction":
+      taskFeedback = null;
+      el.closest(".task-reaction").remove();
+      ($(".row:not([hidden]) .tick") || $(".new-task"))?.focus();
+      return;
     case "nav":
       showInvite = false;
       $(".toast").classList.remove("visible");
@@ -1211,6 +1254,7 @@ document.addEventListener("click", async (e) => {
         window.scrollTo(0, 0);
         return;
       }
+      taskFeedback = null;
       tab = v;
       shelfMode = "all";
       selectedSubject = "";
@@ -1220,6 +1264,7 @@ document.addEventListener("click", async (e) => {
       window.scrollTo(0, 0);
       break;
     case "filter":
+      taskFeedback = null;
       selectedSubject = "";
       filter = v;
       break;
@@ -1337,12 +1382,20 @@ document.addEventListener("click", async (e) => {
       target.scrollIntoView({ block: "center" });
       return;
     }
-    case "toggle-news":
-      el.setAttribute(
-        "aria-expanded",
-        el.getAttribute("aria-expanded") !== "true",
-      );
+    case "toggle-news": {
+      const fromFooter = el.classList.contains("news-toggle");
+      const fromTitle = el.closest("h2");
+      $(".news").outerHTML = newsPanel(v);
+      if (fromFooter) {
+        const opening = v === "expanded";
+        const target = opening ? $("#news-list li:nth-child(2) button") : $(".news-toggle");
+        target.focus({ preventScroll: true });
+        (opening ? target : $(".news")).scrollIntoView({ block: "nearest" });
+      } else {
+        $(fromTitle ? "#news-title button" : ".news-visibility").focus({ preventScroll: true });
+      }
       return;
+    }
     case "newpair":
       form(null, true);
       return;
@@ -1383,8 +1436,8 @@ document.addEventListener("click", async (e) => {
       t.example = false;
       if (!data.opened.includes("cry")) data.opened.push("cry");
       if (t.moves > 1) {
-        save();
-        reaction(
+        showTaskReaction(
+          t,
           "panic",
           `Новый срок в «Хвостах» — ${when(t.date).toLowerCase()}, ${t.time}. Хорошо, что я пишу карандашом.`,
         );
@@ -1409,7 +1462,7 @@ document.addEventListener("click", async (e) => {
       return;
     case "meme":
       if (!data.opened.includes(v)) return unlockHelp(v);
-      reaction(v);
+      openMeme(v);
       return;
     case "caption": {
       const edit = document.createElement("textarea");

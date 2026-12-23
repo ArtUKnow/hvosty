@@ -194,6 +194,7 @@ const output = process.argv[3];
     assert.deepEqual(await p.locator("nav .nav-label").allTextContents(), [
       "Главная",
       "Задачи",
+      "Полезности",
       "Итоги",
       "Ачивки",
     ]);
@@ -304,7 +305,7 @@ const output = process.argv[3];
     );
     assert.equal(await quick.inputValue(), "М8О-407Б-23");
     assert.doesNotMatch(await p.textContent(".news"), /воен|вуц|демо/i);
-    const visibleNews = p.locator("#news-list li:visible");
+    const visibleNews = p.locator("#news-list li:not([inert]):visible");
     const newsToggle = p.locator(".news-toggle");
     assert.equal(await visibleNews.count(), 1);
     assert(await p.locator("#news-list li:first-child").isVisible());
@@ -324,10 +325,31 @@ const output = process.argv[3];
         );
       }),
     );
+    const preview = p.locator("#news-list li:nth-child(2)");
+    const visibility = p.locator(".news-visibility");
+    assert(await preview.isVisible());
+    assert(
+      await preview.evaluate(
+        (li) =>
+          li.inert &&
+          li.clientHeight < li.scrollHeight &&
+          getComputedStyle(li.firstElementChild).filter.startsWith("blur("),
+      ),
+    );
+    await visibility.click();
+    assert.equal(await visibleNews.count(), 0);
+    assert((await gapToTasks()) < collapsed);
+    await visibility.click();
+    assert.equal(await gapToTasks(), collapsed);
     await newsToggle.focus();
     await p.keyboard.press("Enter");
     assert.equal(await visibleNews.count(), 4);
     assert((await gapToTasks()) > collapsed);
+    assert(await preview.locator("button:focus").isVisible());
+    assert.equal(await newsToggle.getAttribute("aria-label"), "Свернуть новости");
+    const strip = await newsToggle.boundingBox();
+    assert.equal(strip.width, (await p.locator(".news").boundingBox()).width - 2);
+    assert(strip.height <= 40);
     await newsToggle.click();
     assert.equal(await visibleNews.count(), 1);
     assert.equal(await gapToTasks(), collapsed);
@@ -367,6 +389,15 @@ const output = process.argv[3];
     );
     assert.equal(await p.locator(".previous").count(), 2);
     assert.equal(await p.locator(".previous.live").count(), 0);
+    assert.deepEqual(
+      await p.locator(".previous .lesson-teacher").allTextContents(),
+      await p.evaluate(() =>
+        scheduleRows()
+          .filter((l) => l.date === day && l.replaced && l.teacher)
+          .sort(byStart)
+          .map((l) => l.teacher),
+      ),
+    );
     assert.ok(
       await p
         .locator(".previous")
@@ -444,7 +475,7 @@ const output = process.argv[3];
       const news = await p.locator(".news").boundingBox();
       const schedule = await p.locator(".plan").boundingBox();
       assert.equal(await visibleNews.count(), 4);
-      assert(await newsToggle.isHidden());
+      assert(await newsToggle.isVisible());
       if (width >= 1260) {
         assert(news.x + news.width < schedule.x);
         assert.equal(news.y, schedule.y);

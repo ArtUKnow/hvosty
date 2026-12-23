@@ -76,7 +76,7 @@ async function incoming(what) {
     await p.reload();
     await p.waitForSelector(".news-card.news-row");
     await p.setViewportSize({width:390,height:844});
-    await p.waitForSelector(".news-count");
+    await p.waitForSelector(".news-toggle");
     await p.evaluate((target) => {
       day = target;
       render();
@@ -107,7 +107,10 @@ async function incoming(what) {
       ];
     });
     assert.deepEqual(cases, [false, false, true, "В-512"]);
-    assert.equal(await p.locator(".news-count").textContent(), "3");
+    assert.equal(
+      await p.locator(".news-toggle").getAttribute("aria-label"),
+      "Развернуть новости (3)",
+    );
     assert.equal(await p.locator(".news-row").count(), 3);
     assert.equal(
       await p.locator(".news-row strong").first().textContent(),
@@ -135,8 +138,8 @@ async function incoming(what) {
     ]) {
       await shot("news-" + w, w, h);
       assert.equal(
-        await p.locator(".news-row:visible").count(),
-        w <= 800 ? 1 : 3,
+        await p.locator("li:not([inert]) .news-row:visible").count(),
+        1,
       );
     }
     await click("Все новости");
@@ -207,6 +210,7 @@ async function incoming(what) {
     await refresh();
     await refresh();
     assert.equal(await p.locator(".news-row").count(), 1);
+    assert.equal(await p.locator(".news-toggle").count(), 0);
     assert.match(await p.locator(".news-row").innerText(), /Б-204 → А-102/);
     await p.reload();
     await p.waitForSelector(".news-row");

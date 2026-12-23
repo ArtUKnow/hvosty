@@ -139,7 +139,7 @@ const baseline = process.argv[4];
         await p.setViewportSize({ width: 390, height: 844 });
         for (let n = 0; n < 4; n++) {
           await click(".task-rows .tick");
-          await a("close");
+          await a("dismiss-reaction");
         }
         await survey("all-done");
         await shot("all-done");
