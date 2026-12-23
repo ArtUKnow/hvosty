@@ -1,0 +1,290 @@
+"""Хвосты. Личные записи отделены от публичного расписания МАИ."""
+import hashlib
+import json
+import os
+import re
+import secrets
+import sqlite3
+import ssl
+import time
+from datetime import datetime
+from pathlib import Path
+from urllib.request import urlopen, Request
+
+from flask import Flask, request, g, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
+
+app = Flask(__name__, static_folder=None)
+app.config['MAX_CONTENT_LENGTH'] = 512 * 1024
+BASE = Path(__file__).resolve().parent
+DB = Path(os.environ.get('HV_DB', BASE / 'hvosty.db'))
+ORIGIN = os.environ.get('HV_ORIGIN', 'https://hvosty.uxuid.ru')
+HTTPS = ORIGIN.startswith('https:')
+COOKIE = '__Host-hvosty' if HTTPS else 'hvosty-local'
+MAI = 'https://public.mai.ru/schedule/data/'
+CTX = ssl.create_default_context(cafile=str(BASE / 'mai-ca.pem'))
+with sqlite3.connect(DB, timeout=10) as init:
+    init.executescript('''
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, login TEXT UNIQUE, password TEXT, expires INTEGER,
+      faculty TEXT, grp TEXT, state TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, fetched INTEGER NOT NULL);
+    ''')
+init.close()
+
+
+class Problem(Exception):
+    def __init__(self, msg, code=400):
+        self.msg, self.code = msg, code
+
+
+@app.errorhandler(Problem)
+def problem(e):
+    return jsonify(error=e.msg), e.code
+
+
+@app.before_request
+def guard():
+    if request.method != 'GET':
+        if request.headers.get('Origin') != ORIGIN or not request.is_json:
+            raise Problem('Запрос отклонён. Откройте сайт заново.', 403)
+        if not isinstance(request.json, dict):
+            raise Problem('Неверные данные.')
+    g.db = sqlite3.connect(DB, timeout=8)
+    g.db.row_factory = sqlite3.Row
+    g.db.execute('PRAGMA foreign_keys=ON')
+    g.now = int(time.time())
+    g.token = hashlib.sha256(request.cookies.get(COOKIE,'').encode()).hexdigest()
+
+
+@app.after_request
+def private(response):
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.teardown_request
+def close(_):
+    if 'db' in g:
+        g.db.close()
+
+
+def user(optional=False):
+    row = g.db.execute('''SELECT u.* FROM users u JOIN sessions s ON u.id=s.uid
+        WHERE token=? AND s.expires>? AND (u.expires IS NULL OR u.expires>?)''',
+        (g.token, g.now, g.now)).fetchone()
+    if not row and not optional:
+        raise Problem('Сессия истекла. Войдите заново.', 401)
+    return row
+
+
+def compact(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+
+
+def classes(src, group):
+    if src.get('group') != group:
+        raise ValueError('Unexpected group')
+    rows = []
+    kinds = {'ЛК':'Лекция','ЛР':'Лабораторная','ПЗ':'Практика','ЭК':'Экзамен','Экзамен':'Экзамен','ЗЧ':'Зачёт','КП':'Курсовой проект'}
+    for d, day in src.items():
+        if not re.fullmatch(r'\d{2}\.\d{2}\.\d{4}', d):
+            continue
+        date = datetime.strptime(d, '%d.%m.%Y').date().isoformat()
+        for bunch in day['pairs'].values():
+            for subject, info in bunch.items():
+                def hm(k):
+                    return datetime.strptime(info[k], '%H:%M:%S').strftime('%H:%M')
+                room = ', '.join(filter(None, info['room'].values()))
+                kind = ', '.join(kinds.get(k,k) for k,v in info['type'].items() if v)
+                rows.append(dict(id='mai-'+str(len(rows)), date=date, time=hm('time_start'),
+                                 end=hm('time_end'), subject=subject, type=kind or 'Занятие',
+                                 room=room or 'Аудитория не указана', mai=True))
+    if not rows:
+        raise ValueError('No published classes')
+    return rows
+
+
+def mai(group='', refresh=False):
+    key = group or 'groups'
+    old = g.db.execute('SELECT * FROM cache WHERE key=?',(key,)).fetchone()
+    if old and g.now - old['fetched'] < (180 if refresh else 21600):
+        return json.loads(old['value']),old['fetched'],None
+    # Public MAI file naming convention.
+    name = hashlib.md5(group.encode(), usedforsecurity=False).hexdigest() if group else 'groups'
+    try:
+        req = Request(MAI + name + '.json',headers={'User-Agent':'Hvosty/1.0 (hvosty.uxuid.ru)'})
+        with urlopen(req, timeout=7, context=CTX) as r:
+            src = json.loads(r.read(6 * 1024 * 1024))
+        if group:
+            data = classes(src,group)
+        else:
+            data = [dict(name=o['name'],fac=o['fac'],course=str(o['course'])) for o in src if o['name'] and o['fac']]
+            if not data:
+                raise ValueError('No groups')
+    except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+        app.logger.warning('MAI data unavailable: %s', exc)
+        if old:
+            return json.loads(old['value']), old['fetched'], 'МАИ не ответил. Показана сохранённая копия.'
+        raise Problem('Не удалось получить данные МАИ. Повторите позже.',503) from exc
+    with g.db:
+        g.db.execute('INSERT OR REPLACE INTO cache VALUES(?,?,?)',(key,compact(data),g.now))
+    return data,g.now,None
+
+
+def group_data(obj):
+    group,fac = obj.get('group'),obj.get('faculty')
+    if not any(s['name']==group and s['fac']==fac for s in mai()[0]):
+        raise Problem('Выберите институт и группу из списка.')
+    return fac,group,mai(group,True)
+
+
+def profile(row, schedule=None):
+    if not row:
+        return jsonify(account=None)
+    if row['grp'] and not schedule:
+        try:
+            schedule = mai(row['grp'])
+        except Problem as exc:
+            schedule = ([],None,exc.msg)
+    lessons,ts,warning = schedule or ([],None,None)
+    return jsonify(account=dict(login=row['login'], demo=row['login'] is None, uid=row['id'],
+                    faculty=row['faculty'], group=row['grp'], updated=ts, warning=warning),
+                    lessons=lessons,state=json.loads(row['state']),revision=row['revision'])
+
+
+def start(row,schedule=None):
+    token = secrets.token_urlsafe(32)
+    ttl = 86400 if not row['login'] else 86400*30
+    with g.db:
+        g.db.execute('DELETE FROM sessions WHERE token=? OR expires<=?',(g.token,g.now))
+        g.db.execute('DELETE FROM users WHERE expires<=?',(g.now,))
+        g.db.execute('INSERT INTO sessions VALUES(?,?,?)',
+                     (hashlib.sha256(token.encode()).hexdigest(),row['id'],g.now+ttl))
+    resp = profile(row,schedule)
+    resp.set_cookie(COOKIE,token,max_age=ttl,httponly=True,secure=HTTPS,samesite='Lax',path='/')
+    return resp
+
+
+def validate(obj):
+    if not isinstance(obj,dict) or obj.get('pet') not in ('cat','dog'):
+        raise Problem('Выберите героя.')
+    if not isinstance(obj.get('opened'),list) or not all(k in ('nerd','panic','six','cool','tiger','peng','cry','rest') for k in obj['opened']):
+        raise Problem('Не удалось сохранить коллекцию.')
+    for table in ('tasks','lessons'):
+        items=obj.get(table)
+        if not isinstance(items,list) or len(items)>1200:
+            raise Problem('Слишком много записей.')
+        for item in items:
+            if not isinstance(item,dict) or not re.fullmatch('[a-zA-Z0-9_-]{1,90}',str(item.get('id',''))):
+                raise Problem('Некорректная запись.')
+            if not all(isinstance(item.get(k),str) for k in (['subject','date','time','title'] if table=='tasks' else ['subject','date','time','room','type','end'])):
+                raise Problem('Проверьте поля записи.')
+            if item.get('mai') or str(item['id']).startswith('mai-'):
+                raise Problem('Пары МАИ обновляются отдельно.')
+    return compact(obj)
+
+
+@app.get('/api/groups')
+def groups():
+    items,ts,warning=mai()
+    return jsonify(groups=items,updated=ts,warning=warning)
+
+
+@app.get('/api/me')
+def me():
+    return profile(user(True))
+
+
+@app.post('/api/demo')
+def demo():
+    if user(True):
+        raise Problem('Вы уже вошли. Обновите страницу.',409)
+    state=validate(request.json.get('state'))
+    with g.db:
+        uid=g.db.execute('INSERT INTO users(state,expires) VALUES (?,?)',(state,g.now+86400)).lastrowid
+    return start(g.db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone())
+
+
+def credentials():
+    login,password=request.json.get('login'),request.json.get('password')
+    if not isinstance(login,str) or not re.fullmatch(r'[а-яА-ЯёЁa-zA-Z0-9_.-]{3,32}',login):
+        raise Problem('Логин — от 3 до 32 букв, цифр, точек, дефисов или подчёркиваний.')
+    if not isinstance(password,str) or not 8<=len(password)<=128:
+        raise Problem('Пароль должен содержать от 8 до 128 символов.')
+    return login.lower(),password
+
+
+@app.post('/api/register')
+def register():
+    login,password=credentials()
+    fac,group,schedule=group_data(request.json)
+    state=validate(dict(tasks=[],lessons=[],demo=False,sound=False,pet=request.json.get('pet'),opened=['nerd']))
+    hashed=generate_password_hash(password,method='scrypt')
+    try:
+        with g.db:
+            uid=g.db.execute('INSERT INTO users(login,password,faculty,grp,state) VALUES(?,?,?,?,?)',
+                             (login,hashed,fac,group,state)).lastrowid
+    except sqlite3.IntegrityError as exc:
+        raise Problem('Этот логин занят. Выберите другой.',409) from exc
+    return start(g.db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone(),schedule)
+
+
+@app.post('/api/login')
+def login():
+    name,password=credentials()
+    row=g.db.execute('SELECT * FROM users WHERE login=?',(name,)).fetchone()
+    if not row:
+        generate_password_hash(password,method='scrypt')
+    if not row or not check_password_hash(row['password'],password):
+        raise Problem('Проверьте логин и пароль.',401)
+    return start(row)
+
+
+@app.post('/api/logout')
+def logout():
+    row=user(True)
+    with g.db:
+        g.db.execute('DELETE FROM sessions WHERE token=?',(g.token,))
+        if row and row['login'] is None:
+            g.db.execute('DELETE FROM users WHERE id=?',(row['id'],))
+    resp=jsonify(ok=True)
+    resp.delete_cookie(COOKIE,path='/',secure=HTTPS,httponly=True,samesite='Lax')
+    return resp
+
+
+@app.post('/api/state')
+@app.post('/api/group')
+@app.post("/api/reset")
+def update():
+    row=user()
+    obj=request.json
+    if obj.get('uid')!=row['id'] or obj.get('revision')!=row['revision']:
+        raise Problem('Данные изменились в другой вкладке. Обновите страницу.',409)
+    schedule=None
+    reset = request.path.endswith('/reset')
+    if reset:
+        if row['login'] is not None:
+            raise Problem('Только для демо.',403)
+        fac,group=None,None
+        text=validate(obj.get('state'))
+    elif request.path.endswith('/group'):
+        fac,group,schedule=group_data(obj)
+        state=json.loads(row['state'])
+        state['lessons']=[l for l in state['lessons'] if not l.get('example')]
+        text=compact(state)
+    else:
+        fac,group=row['faculty'],row['grp']
+        text=validate(obj.get('state'))
+    with g.db:
+        changed=g.db.execute('UPDATE users SET state=?,faculty=?,grp=?,revision=revision+1 WHERE id=? AND revision=?',
+                             (text,fac,group,row['id'],row['revision'])).rowcount
+    if not changed:
+        raise Problem('Обновите страницу перед сохранением.',409)
+    if schedule or reset:
+        return profile(user(), schedule)
+    return jsonify(revision=row['revision']+1)

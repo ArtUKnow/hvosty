@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.key
+*.pem
+!source/api/mai-ca.pem
+*.log
+*.zip
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+source/dist/
+source/*.png

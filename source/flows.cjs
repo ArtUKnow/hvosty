@@ -1,0 +1,155 @@
+const { chromium } = require("playwright-core"),
+  assert = require("node:assert/strict");
+(async () => {
+  const b = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    const p = await b.newPage({
+      viewport: { width: 390, height: 844 },
+      acceptDownloads: true,
+    });
+    p.setDefaultTimeout(2500);
+    const errs = [];
+    p.on("pageerror", (e) => errs.push(e.message));
+    const shot = async (n) => {
+      await p.waitForTimeout(230);
+      await p.screenshot({ path: n + ".png" });
+    };
+    const c = (a) =>
+        p
+          .locator('[data-a="' + a + '"]')
+          .first()
+          .click(),
+      first = (a) =>
+        p
+          .locator('[data-a^="' + a + '"]')
+          .first()
+          .click(),
+      f = (k, v) => p.locator('[name="' + k + '"]').fill(v),
+      submit = () => p.locator("form .primary").click(),
+      body = () => p.locator("body").innerText(),
+      stored = () => p.evaluate(() => JSON.parse(localStorage["hvosty-v1"])),
+      eq = assert.equal;
+    await p.goto("file://" + require("path").resolve("../outputs/Hvosty.html"));
+    await p.locator("[data-guide=skip]").click();
+    await p.evaluate(() => document.fonts.ready);
+    await shot("phone");
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    await shot("desktop");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(() => window.scrollTo(0, 800));
+    await shot("bottom");
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await c("nav:stats");
+    await shot("stats");
+    assert(!(await body()).includes("'+"));
+    await c("meme:tiger");
+    await c("caption");
+    await p
+      .locator(".mycaption")
+      .fill("До экзамена ещё целая ночь. Вот такие дела, собачка.");
+    const dl = p.waitForEvent("download");
+    await c("download");
+    await (await dl).saveAs("post.png");
+    await c("close");
+    await c("nav:home");
+    await c("detail:" + (await stored()).tasks[0].id);
+    await shot("detail");
+    await first("later:");
+    await first("move:");
+    await c("detail:" + (await stored()).tasks[0].id);
+    await first("later:");
+    await first("move:");
+    await c("close");
+    await c("nav:plan");
+    await first("pair:");
+    await first("editpair:");
+    await f("room", "А-123");
+    await submit();
+    assert((await body()).includes("А-123"));
+    await c("newpair");
+    await f("subject", "Тест");
+    await f("room", "Кафедра");
+    await f("end", "08:00");
+    await submit();
+    assert((await body()).includes("позже"));
+    await f("end", "10:00");
+    await submit();
+    const pair = (await stored()).lessons.at(-1);
+    await c("pair:" + pair.id);
+    await first("droppair:");
+    await first("delpair:");
+    await c("week:7");
+    await c("week:-7");
+    await c("nav:home");
+    for (let i = 0; i < 4; i++) {
+      await first("done:");
+      await shot("complete" + i);
+      await c("close");
+    }
+    eq((await stored()).opened.length, 8);
+    await c("nav:memes");
+    await shot("memes");
+    await c("nav:tasks");
+    await c("filter:done");
+    await first("done:");
+    eq((await stored()).tasks.filter((t) => !t.done).length, 1);
+    await c("add");
+    await shot("form");
+    await f("title", "Тестовый доклад");
+    await f("subject", "Химия");
+    await f("note", "Сделать график <img onerror=alert()>");
+    await submit();
+    await p.reload();
+    assert((await body()).includes("Тестовый доклад"));
+    const t = (await stored()).tasks.at(-1);
+    await c("detail:" + t.id);
+    await first("edit:");
+    await f("title", "Доклад в четверг");
+    await submit();
+    await c("detail:" + t.id);
+    await first("remove:");
+    await first("delete:");
+    eq((await stored()).tasks.length, 7);
+    await c("settings");
+    await c("sound");
+    eq((await stored()).sound, true);
+    await c("close");
+    await c("settings");
+    await c("clear");
+    await c("clearYes");
+    eq((await stored()).lessons.length, 1);
+    eq((await stored()).tasks.length, 4);
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    await p.locator("[data-guide=skip]").click();
+    await c("settings");
+    await c("clear");
+    await c("clearYes");
+    eq((await stored()).tasks.length, 0);
+    await c("settings");
+    await c("seed");
+    eq((await stored()).tasks.length, 7);
+    for (const w of [320, 375, 390, 800, 820, 1024, 1440]) {
+      await p.setViewportSize({ width: w, height: w > 1200 ? 1020 : 760 });
+      for (const a of ["home", "plan", "memes", "tasks", "stats"]) {
+        await c("nav:" + a);
+        await p.evaluate(() => document.fonts.ready);
+        const overflow = await p.evaluate(() =>
+          Array.from(
+            document.querySelectorAll(
+              "body,main,.task,.banner,h1,h2,.lesson,.days,.actions,.wrap,nav,.card",
+            ),
+          )
+            .filter((x) => x.scrollWidth > x.clientWidth + 2)
+            .map((x) => x.className),
+        );
+        eq(overflow.length, 0, [w, a, ...overflow].join(" "));
+        if (w === 1440 || w === 320) await shot(a + w);
+      }
+    }
+    eq(errs.length, 0, errs.join());
+    console.log("PASS");
+  } finally {
+    await b.close();
+  }
+})();
