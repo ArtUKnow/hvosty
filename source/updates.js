@@ -190,6 +190,7 @@ function buildTimetable(profile, lessons, today = key()) {
       date: event.date,
       time: event.time,
       subject: event.subject,
+      lessonType: event.type,
       text,
     };
   });

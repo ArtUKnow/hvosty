@@ -78,7 +78,7 @@ const tabs = {
   home: ["House", "Главная"],
   tasks: ["ListTodo", "Задачи"],
   stats: ["ChartNoAxesColumn", "Итоги"],
-  memes: ["Images", "Мемы"],
+  memes: ["Images", "Ачивки"],
 };
 const art = {
   nerd: [
@@ -211,7 +211,9 @@ function taskRows() {
     : '<div class="tasks-clear">' +
       icon("CheckCheck", 22) +
       "Все задачи сданы</div>";
-  return `<div class="task-rows">${content}
+  const urgent = tasks.some((task) => task.date === key());
+  const banner = urgent && allNews()[0]?.kind !== "due" ? keksBanner("fire") : "";
+  return `<div class="task-rows">${banner}${content}
     ${tasks.length > 4 ? '<button class="link more-tasks" data-a="nav:tasks">Все задачи (' + tasks.length + ") " + icon("ChevronRight", 16) + "</button>" : ""}
     </div>`;
 }
@@ -237,33 +239,46 @@ function taskPanel() {
   </section>`;
 }
 function newsPanel() {
-  if (!account?.group) return "";
+  if (!timetable.news.length) return "";
   const expanded =
-    $('.news-toggle[aria-expanded="true"]')?.dataset.group === account.group;
+    $('.news-toggle[aria-expanded="true"]')?.dataset.group === (account?.group || "");
   const { news } = timetable;
+  const scenes = new Set();
   const items = news
     .map(
-      (item, i) => `<li>
-        <button class="news-card ${item.kind}" data-a="news:${i}" title="Открыть в расписании">
+      (item, i) => {
+        const scene = item.scene || newsScene(item.kind);
+        const banner = !scenes.has(scene) && i < 6 ? keksBanner(scene, item) : "";
+        scenes.add(scene);
+        const live = item.source;
+        const jump = item.rowId || item.dayLink;
+        const action = jump ? `data-a="news:${i}" title="Открыть в расписании"` : 'data-news="list"';
+        return `<li>
+        <button class="news-card ${item.kind}${live ? " news-row" : ""}" ${action}>
+          ${banner}
           <span class="news-meta">
-            <span class="news-kind">${navDrawing(item.kind)}${item.label}</span>
-            <time datetime="${item.date}">${when(item.date)}</time>
+            <span class="news-kind">${navDrawing(item.kind)}<strong>${esc(item.label)}</strong></span>
+            <time datetime="${esc(item.date)}">${when(item.date)}</time>
           </span>
           <b>${esc(item.subject)}</b>
           <small>${esc(item.text)}</small>
+          ${live ? `<span class="news-source">${item.fresh ? '<span class="fresh" aria-label="Новое"></span>' : ""}${esc(live)}</span>` : ""}
         </button>
-      </li>`,
+      </li>`;
+      },
     )
     .join("");
   return `<aside class="news" aria-labelledby="news-title">
     <div class="line">
       <h2 id="news-title">${navDrawing("news")}Новости</h2>
-      <button class="news-toggle" data-a="toggle-news" data-group="${esc(account.group)}"
+      <button class="news-toggle" data-a="toggle-news" data-group="${esc(account?.group)}"
         aria-expanded="${expanded}" aria-controls="news-list" aria-labelledby="news-title news-count">
-        <span id="news-count">${news.length}</span>${icon("ChevronRight", 18)}
+        <span id="news-count" class="news-count">${news.length}</span>${icon("ChevronRight", 18)}
       </button>
     </div>
     <ol id="news-list">${items}</ol>
+    ${news.some((item) => item.source) ? `<button class="link news-more" data-news="list">Все новости ${icon("ArrowRight", 16)}</button>` : ""}
+    ${newsStatus()}
   </aside>`;
 }
 function list() {
@@ -307,7 +322,7 @@ function list() {
   );
 }
 const weekStart = (k) => shift(-((new Date(k + "T12:00").getDay() + 6) % 7), k);
-const scheduleRows = () => (account?.group ? timetable.lessons : data.lessons);
+const scheduleRows = () => account?.group ? timetable.lessons : calendarLessons();
 const daily = (k) =>
   scheduleRows()
     .filter((l) => l.date === k && activeLesson(l))
@@ -430,6 +445,7 @@ function lessonRow(l) {
       <span class="lesson-name"><b>${esc(l.subject)}</b>${kind}</span>
       ${l.change === "move" ? '<span class="moved-icon" role="img" aria-label="Новое время занятия" title="Новое время занятия">' + navDrawing("move") + "</span>" : ""}
       ${details}
+      ${l.noticeId ? '<small class="from-chat">Изменено · из чата</small>' : ""}
     </span>
     <span class="room">${esc(l.room || "—")}</span>
   </${tag}>`;
@@ -535,7 +551,7 @@ function progress() {
 function collection() {
   return (
     '<section class="collection">' +
-    heading('Мемы <span class="count">' + data.opened.length + " из 8</span>") +
+    heading('Ачивки <span class="count">' + data.opened.length + " из 8</span>") +
     '<div class="filters shelf"><button class="selected" aria-pressed="true" data-shelf="all">Все</button><button aria-pressed="false" data-shelf="open">Открытые</button><button aria-pressed="false" data-shelf="locked">Закрытые</button></div><div class="tiles">' +
     Object.entries(art)
       .map(([k, [name, hint]]) => {
@@ -543,7 +559,7 @@ function collection() {
         return `<button class="tile card" data-a="meme:${k}"><div class="photo ${k} ${open ? "" : "locked"}"><img src="${images[k]}" alt="">${open ? "" : icon("LockKeyhole", 25)}</div><div><b>${name}</b><small>${open ? "Открыть мем" : hint}</small></div></button>`;
       })
       .join("") +
-    '</div><p class="shelf-empty" hidden>Все восемь мемов уже в коллекции.</p></section>'
+    '</div><p class="shelf-empty" hidden>Все восемь ачивок уже в коллекции.</p></section>'
   );
 }
 function numbers() {
@@ -624,7 +640,7 @@ function homeScreen() {
 }
 function render() {
   if (!data || document.body.classList.contains("signed-out")) return;
-  timetable = buildTimetable(account, data.lessons);
+  timetable = homeTimetable();
   header();
   $("main").innerHTML =
     (storageError
@@ -834,10 +850,10 @@ async function exportMeme(share) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function detail(t) {
-  const rush = mins(t) <= 15 && mins(t) > 0 && !t.done;
+  const rush = !t.done && t.date === key();
   if (rush) unlock("cry");
   show(
-    `<div class="detail">${rush ? '<img class="mini" src="' + images.cry + '" alt="">' : sy(t.subject)}<p>${esc(t.subject)}</p><h2>${esc(t.title)}</h2><p class="deadline">${icon("Clock3", 17)}Срок · ${when(t.date)}, ${t.time}${t.done ? " · Сдано" : mins(t) < 0 ? " · Просрочено" : ""}</p><p class="note">${esc(t.note)}</p><div class="actions"><button class="primary" data-a="done:${t.id}">${icon(t.done ? "Undo2" : "Check", 19)}${t.done ? "Вернуть в работу" : "Отметить сданной"}</button>${btn("edit:" + t.id, "Pencil", "Изменить задачу", "ib pale")}${btn("remove:" + t.id, "Trash2", "Удалить задачу", "ib pale")}</div>${t.done ? "" : '<button class="link later" data-a="later:' + t.id + '">' + (t.date < key() ? "Перенести на завтра" : "Перенести на день") + "</button>"}</div>`,
+    `<div class="detail">${rush ? keksBanner("fire") : sy(t.subject)}<p>${esc(t.subject)}</p><h2>${esc(t.title)}</h2><p class="deadline">${icon("Clock3", 17)}Срок · ${when(t.date)}, ${t.time}${t.done ? " · Сдано" : mins(t) < 0 ? " · Просрочено" : ""}</p><p class="note">${esc(t.note)}</p><div class="actions"><button class="primary" data-a="done:${t.id}">${icon(t.done ? "Undo2" : "Check", 19)}${t.done ? "Вернуть в работу" : "Отметить сданной"}</button>${btn("edit:" + t.id, "Pencil", "Изменить задачу", "ib pale")}${btn("remove:" + t.id, "Trash2", "Удалить задачу", "ib pale")}</div>${t.done ? "" : '<button class="link later" data-a="later:' + t.id + '">' + (t.date < key() ? "Перенести на завтра" : "Перенести на день") + "</button>"}</div>`,
   );
 }
 function field(name, title, value = "", type = "text", extra = "") {
@@ -1045,9 +1061,10 @@ function pairDetail(l) {
        <p class="deadline">${icon("Clock3", 17)}${fmt(l.date)} · ${l.time} — ${l.end}</p>
        ${l.teacher ? '<p class="deadline">' + icon("GraduationCap", 17) + esc(l.teacher) + "</p>" : ""}
        <p class="deadline">${icon("MapPin", 17)}${l.room === "—" ? "Аудитория не указана" : esc(l.room)}</p>
-       ${l.mai ? '<div class="from-mai">' + icon("GraduationCap", 17) + (l.change === "move" ? " Перенос · " : l.change ? " Новости · " : " Расписание МАИ · ") + esc(account.group) + "</div>" : ""}
+       ${l.noticeId ? changeInfo(l.noticeId, true, false) : ""}
+       ${l.mai && !l.noticeId ? '<div class="from-mai">' + icon("GraduationCap", 17) + (l.change === "move" ? " Перенос · " : l.change ? " Новости · " : " Расписание МАИ · ") + esc(account.group) + "</div>" : ""}
        <div class="actions"><button class="primary homework new-task">${icon("Plus", 20)} Новая задача</button>${l.mai ? "" : btn("editpair:" + l.id, "Pencil", "Изменить пару", "ib pale") + btn("droppair:" + l.id, "Trash2", "Удалить пару", "ib pale")}</div>
-       ${first ? '<button class="link later" data-a="meme:peng">Открыт мем «На первую пару»</button>' : ""}
+       ${first ? '<button class="link later" data-a="meme:peng">Открыта ачивка «На первую пару»</button>' : ""}
      </div>`,
   );
   pairHomework(l);
@@ -1311,7 +1328,11 @@ document.addEventListener("click", async (e) => {
       weekView = false;
       render();
       const target = document.getElementById("slot-" + item.rowId);
-      if (!target) return;
+      if (!target) {
+        $(".plan").scrollIntoView({ block: "start" });
+        $(".jump").focus({ preventScroll: true });
+        return;
+      }
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "center" });
       return;

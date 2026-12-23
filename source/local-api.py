@@ -1,4 +1,5 @@
 import argparse
+import os
 from pathlib import Path
 import sys
 from urllib.parse import urlencode
@@ -20,4 +21,4 @@ def home():
     return send_file(Path('dist/index.html').resolve())
 
 
-app.run(host='127.0.0.1', port=18548, threaded=True)
+app.run(host='127.0.0.1', port=int(os.environ.get("HV_PORT", "18548")), threaded=True)

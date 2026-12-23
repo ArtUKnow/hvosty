@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.request import urlopen, Request
 
 from flask import Flask, request, g, jsonify
+from news import SCHEMA, register_news
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__, static_folder=None)
@@ -34,6 +35,7 @@ with sqlite3.connect(DB, timeout=10) as init:
       expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, fetched INTEGER NOT NULL);
     ''')
+    init.executescript(SCHEMA)
 init.close()
 
 
@@ -80,6 +82,9 @@ def user(optional=False):
     if not row and not optional:
         raise Problem('Срок входа истёк. Войди снова.', 401)
     return row
+
+
+register_news(app, user, Problem)
 
 
 def compact(obj):
@@ -180,7 +185,7 @@ def validate(obj):
         raise Problem('Сервер не смог прочитать записи.')
     obj['pet'] = 'cat'
     if not isinstance(obj.get('opened'),list) or not all(k in ('nerd','panic','six','cool','tiger','peng','cry','rest') for k in obj['opened']):
-        raise Problem('Не удалось сохранить открытые мемы.')
+        raise Problem('Не удалось сохранить открытые ачивки.')
     for table in ('tasks','lessons'):
         items=obj.get(table)
         if not isinstance(items,list) or len(items)>1200:

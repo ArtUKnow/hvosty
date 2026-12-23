@@ -50,6 +50,7 @@ function setProfile(payload) {
   tab = "home";
   filter = "todo";
   reactionIndex.clear();
+  beginNews();
   render();
   window.scrollTo(0, 0);
 }
@@ -93,6 +94,7 @@ function openLocal(previousDemo, { reset = false } = {}) {
   reactionIndex.clear();
   taps = 0;
   currentMeme = null;
+  beginNews();
   if (!storageError) save();
   render();
   window.scrollTo(0, 0);
@@ -105,8 +107,15 @@ async function loadGuestSchedule({ faculty, group }) {
   const { lessons, ...info } = await requestApi("schedule", { faculty, group });
   if (!localMode || previous !== account || requestId !== scheduleRequest)
     return false;
+  const prior = {
+    ...account.changes,
+    group: account.group,
+    items: account.changes?.items || [],
+    rows: data.lessons.filter((l) => l.mai),
+  };
   data.lessons = data.lessons.filter((l) => !l.mai).concat(lessons);
   account = data.schedule = info;
+  trackSchedule(prior);
   save();
   return true;
 }
@@ -428,7 +437,7 @@ function entry(register = false) {
  <p>${
    register
      ? hasRecords
-       ? "Когда создашь аккаунт, в него перейдут твои задачи, расписание и открытые мемы."
+       ? "Когда создашь аккаунт, в него перейдут твои задачи, расписание и открытые ачивки."
        : "Когда войдёшь с другого устройства, твои задачи и пары будут на месте."
      : hasRecords
        ? "После входа ты увидишь задачи из аккаунта, а гостевые записи снова появятся, когда выйдешь из него в этом браузере."
@@ -478,6 +487,7 @@ function settings() {
   show(`<h2>${localMode ? "Настройки" : esc(account.login)}</h2><div class="settings">
   ${localMode ? "<small>Если очистишь данные браузера, гостевые записи пропадут.</small>" : ""}
   ${hosted ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}${account.group ? esc(account.group) + " · " + esc(account.faculty) : "Выбрать группу МАИ"}${icon("ChevronRight", 18)}</button>` : ""}
+  ${hosted ? `<button class="account-row" data-news="setup">${icon("Send", 18)}${bulletin.stage === "linked" ? "Чат группы" : "Подключить Telegram"}${icon("ChevronRight", 18)}</button>` : ""}
   <button class="account-row" data-a="sound" aria-pressed="${data.sound}">${icon(data.sound ? "Volume2" : "VolumeX")} Звук реакций · ${data.sound ? "вкл" : "выкл"}</button>
   ${localMode ? `<button class="account-row" data-a="reset-demo">${icon("RotateCcw")}Очистить гостевые записи</button>` : ""}
   <small class="auth-error" role="alert"></small>
@@ -523,6 +533,7 @@ async function changeGroup(control, values) {
     account = result.account;
     revision = result.revision;
     data.lessons = data.lessons.filter((l) => !l.mai).concat(result.lessons);
+    beginNews();
     return true;
   });
   currentSave = update.catch(() => {});

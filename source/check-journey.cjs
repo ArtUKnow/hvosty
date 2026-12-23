@@ -195,7 +195,7 @@ const output = process.argv[3];
       "Главная",
       "Задачи",
       "Итоги",
-      "Мемы",
+      "Ачивки",
     ]);
     assert.equal(await p.locator(".plan .start-cat").count(), 0);
     assert.deepEqual(await p.locator(".slot .time").allTextContents(), [
@@ -630,6 +630,7 @@ const output = process.argv[3];
     await shot("newpair");
     await a("close");
     await a("nav:memes");
+    await p.getByRole("heading", { name: /^Ачивки/ }).waitFor();
     await click("[data-shelf=locked]");
     await shot("collection");
     assert.equal(

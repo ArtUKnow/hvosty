@@ -87,6 +87,7 @@ const shell =
   read("style.css") +
   read("account.css") +
   read("journey.css") +
+  read("news.css") +
   '</style><svg width="0" height="0" style="position:absolute" aria-hidden="true">' +
   sprites +
   '</svg><header inert data-boot-inert></header><main inert data-boot-inert></main><dialog></dialog><div class="toast" role="status"></div><script>const hosted=false;const images={};</script>';
@@ -107,6 +108,10 @@ const end =
   read("updates.js") +
   "\n" +
   read("journey.js") +
+  "\n" +
+  read("news.js") +
+  "\n" +
+  read("changes.js") +
   "\n" +
   "\nboot.ready(initialize());</script></body></html>";
 const total = Buffer.byteLength(start + blocks.join("") + end);
