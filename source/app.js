@@ -298,8 +298,8 @@ function weekStrip(date, showFreeDays) {
         const current = k === today;
         const selected = !weekView && k === date;
         const hint = planned ? ", есть пары" : free ? ", без пар" : "";
-        return `<button data-a="day:${k}" aria-label="${fmt(k)}${hint}"
-      ${current ? 'aria-current="date"' : ""} aria-pressed="${selected}"
+        return `<button data-a="${weekView ? "scroll-day" : "day"}:${k}" aria-label="${fmt(k)}${hint}"
+      ${current ? 'aria-current="date"' : ""} ${weekView ? `aria-controls="week-${k}"` : `aria-pressed="${selected}"`}
       class="${current ? "today" : ""} ${selected ? "chosen" : ""}"><span${free ? ' class="free-day"' : ""}>${label}</span><b>${Number(k.slice(-2))}</b></button>`;
       })
       .join("") +
@@ -387,7 +387,7 @@ function pairList(date) {
   const rows = lessons.length ? slotHead + lessons.map(lessonRow).join("") : "";
   if (weekView) {
     const label = fmt(date, { weekday: "long", day: "numeric", month: "long" });
-    return `<section class="week-day"><div class="day-heading">
+    return `<section class="week-day" id="week-${date}"><div class="day-heading">
       <button data-a="day:${date}">${label}${icon("ChevronRight", 16)}</button>
       ${!lessons.length && !account?.warning ? "<small>Пар нет</small>" : ""}
     </div>${rows}</section>`;
@@ -1144,6 +1144,21 @@ document.addEventListener("click", async (e) => {
     case "period":
       weekView = v === "week";
       break;
+    case "scroll-day": {
+      const section = document.getElementById(el.getAttribute("aria-controls"));
+      if (!section) return;
+      day = v;
+      section
+        .querySelector(".day-heading button")
+        .focus({ preventScroll: true });
+      section.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+      return;
+    }
     case "day":
       weekView = false;
       day = v;

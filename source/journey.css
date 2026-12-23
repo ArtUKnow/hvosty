@@ -816,6 +816,9 @@ nav [aria-current] .nav-label:before {
   border: 0;
   padding: 0;
 }
+.week-day {
+  scroll-margin-top: 16px;
+}
 .week-day + .week-day {
   margin-top: 12px;
 }
@@ -842,7 +845,8 @@ nav [aria-current] .nav-label:before {
   margin-left: 6px;
   color: var(--muted);
 }
-.day-heading button:hover {
+.day-heading button:hover,
+.day-heading button:focus {
   color: var(--blue);
 }
 .plan .slot.lesson {

@@ -410,6 +410,28 @@ const output = process.argv[3];
         }),
       ),
     );
+    const scrollToWeekDay = async (index) => {
+      await p.locator(".days button").nth(index).click();
+      assert.equal(await p.locator(".week-day").count(), 7);
+      assert.equal(
+        await p.locator(".period [aria-pressed=true]").innerText(),
+        "Неделя",
+      );
+      const heading = p
+        .locator(".week-day")
+        .nth(index)
+        .locator(".day-heading button");
+      assert(
+        await heading.evaluate((button) => button === document.activeElement),
+      );
+      const box = await heading.boundingBox();
+      const bottom = await p.evaluate(() =>
+        innerWidth <= 800
+          ? document.querySelector("nav").getBoundingClientRect().top
+          : innerHeight,
+      );
+      assert(box.y >= 0 && box.y + box.height <= bottom);
+    };
     for (const width of [320, 390, 768, 820, 1440]) {
       await p.setViewportSize({ width, height: 844 });
       await shot("week-" + width);
@@ -429,7 +451,11 @@ const output = process.argv[3];
         ),
       );
     }
+    await scrollToWeekDay(4);
     await p.setViewportSize({ width: 390, height: 844 });
+    await scrollToWeekDay(6);
+    await scrollToWeekDay(0);
+    await p.locator(`.days [aria-controls="week-${date}"]`).click();
     await a("week:7");
     assert.equal(
       await p.evaluate(() => day),
