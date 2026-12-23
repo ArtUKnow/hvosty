@@ -51,9 +51,9 @@ def problem(e):
 def guard():
     if request.method != 'GET':
         if request.headers.get('Origin') != ORIGIN or not request.is_json:
-            raise Problem('Запрос отклонён. Откройте сайт заново.', 403)
+            raise Problem('Открой «Хвосты» в новой вкладке и повтори действие.', 403)
         if not isinstance(request.json, dict):
-            raise Problem('Неверные данные.')
+            raise Problem('Сервер не смог прочитать данные формы.')
     g.db = sqlite3.connect(DB, timeout=8)
     g.db.row_factory = sqlite3.Row
     g.db.execute('PRAGMA foreign_keys=ON')
@@ -78,7 +78,7 @@ def user(optional=False):
         WHERE token=? AND s.expires>? AND (u.expires IS NULL OR u.expires>?)''',
         (g.token, g.now, g.now)).fetchone()
     if not row and not optional:
-        raise Problem('Сессия истекла. Войдите заново.', 401)
+        raise Problem('Срок входа истёк. Войди снова.', 401)
     return row
 
 
@@ -134,8 +134,8 @@ def mai(group='', refresh=False):
     except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
         app.logger.warning('MAI data unavailable: %s', exc)
         if old:
-            return json.loads(old['value']), old['fetched'], 'МАИ не ответил. Показана сохранённая копия.'
-        raise Problem('Не удалось получить данные МАИ. Повторите позже.',503) from exc
+            return json.loads(old['value']), old['fetched'], 'Сайт МАИ не ответил, поэтому мы показываем сохранённую копию.'
+        raise Problem('Сайт МАИ не ответил. Попробуй загрузить данные позже.',503) from exc
     with g.db:
         g.db.execute('INSERT OR REPLACE INTO cache VALUES(?,?,?)',(key,compact(data),g.now))
     return data,g.now,None
@@ -144,7 +144,7 @@ def mai(group='', refresh=False):
 def group_data(obj):
     group,fac = obj.get('group'),obj.get('faculty')
     if not any(s['name']==group and s['fac']==fac for s in mai()[0]):
-        raise Problem('Выберите институт и группу из списка.')
+        raise Problem('Проверь, к какому институту относится группа, и выбери её из списка.')
     return fac,group,mai(group,True)
 
 
@@ -177,23 +177,23 @@ def start(row,schedule=None):
 
 def validate(obj):
     if not isinstance(obj,dict):
-        raise Problem('Некорректные данные.')
+        raise Problem('Сервер не смог прочитать записи.')
     obj['pet'] = 'cat'
     if not isinstance(obj.get('opened'),list) or not all(k in ('nerd','panic','six','cool','tiger','peng','cry','rest') for k in obj['opened']):
-        raise Problem('Не удалось сохранить коллекцию.')
+        raise Problem('Не удалось сохранить открытые мемы.')
     for table in ('tasks','lessons'):
         items=obj.get(table)
         if not isinstance(items,list) or len(items)>1200:
-            raise Problem('Слишком много записей.')
+            raise Problem('Список не сохранился. В нём может быть до 1200 записей.')
         for item in items:
             if not isinstance(item,dict) or not re.fullmatch('[a-zA-Z0-9_-]{1,90}',str(item.get('id',''))):
-                raise Problem('Некорректная запись.')
+                raise Problem('Не удалось распознать одну из записей.')
             if not all(isinstance(item.get(k),str) for k in (['subject','date','time','title'] if table=='tasks' else ['subject','date','time','room','type','end'])):
-                raise Problem('Проверьте поля записи.')
+                raise Problem('Проверь, все ли обязательные поля заполнены.')
             if table == 'lessons' and not isinstance(item.get('teacher', ''), str):
-                raise Problem('Проверьте имя преподавателя.')
+                raise Problem('Проверь имя преподавателя.')
             if item.get('mai') or str(item['id']).startswith('mai-'):
-                raise Problem('Пары МАИ обновляются отдельно.')
+                raise Problem('Чтобы обновить пары из МАИ, заново загрузи расписание группы.')
     return compact(obj)
 
 
@@ -217,7 +217,7 @@ def me():
 @app.post('/api/demo')
 def demo():
     if user(True):
-        raise Problem('Вы уже вошли. Обновите страницу.',409)
+        raise Problem('Ты уже вошёл в аккаунт. Обнови страницу.',409)
     state=validate(request.json.get('state'))
     with g.db:
         uid=g.db.execute('INSERT INTO users(state,expires) VALUES (?,?)',(state,g.now+86400)).lastrowid
@@ -227,9 +227,9 @@ def demo():
 def credentials():
     login,password=request.json.get('login'),request.json.get('password')
     if not isinstance(login,str) or not re.fullmatch(r'[а-яА-ЯёЁa-zA-Z0-9_.-]{3,32}',login):
-        raise Problem('Логин — от 3 до 32 букв, цифр, точек, дефисов или подчёркиваний.')
+        raise Problem('В логине может быть от 3 до 32 знаков. Подойдут буквы, цифры, точка, дефис и подчёркивание.')
     if not isinstance(password,str) or not 8<=len(password)<=128:
-        raise Problem('Пароль должен содержать от 8 до 128 символов.')
+        raise Problem('Введи пароль длиной от 8 до 128 символов.')
     return login.lower(),password
 
 
@@ -248,7 +248,7 @@ def register():
             uid=g.db.execute('INSERT INTO users(login,password,faculty,grp,state) VALUES(?,?,?,?,?)',
                              (login,hashed,fac,group,state)).lastrowid
     except sqlite3.IntegrityError as exc:
-        raise Problem('Этот логин занят. Выберите другой.',409) from exc
+        raise Problem('Этот логин уже занят. Придумай другой или войди в свой аккаунт.',409) from exc
     return start(g.db.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone(),schedule)
 
 
@@ -259,7 +259,7 @@ def login():
     if not row:
         generate_password_hash(password,method='scrypt')
     if not row or not check_password_hash(row['password'],password):
-        raise Problem('Проверьте логин и пароль.',401)
+        raise Problem('Проверь, правильно ли введены логин и пароль.',401)
     return start(row)
 
 
@@ -282,12 +282,12 @@ def update():
     row=user()
     obj=request.json
     if obj.get('uid')!=row['id'] or obj.get('revision')!=row['revision']:
-        raise Problem('Данные изменились в другой вкладке. Обновите страницу.',409)
+        raise Problem('В другой вкладке записи уже изменились. Скопируй свои правки, прежде чем обновить страницу.',409)
     schedule=None
     reset = request.path.endswith('/reset')
     if reset:
         if row['login'] is not None:
-            raise Problem('Только для демо.',403)
+            raise Problem('Сброс доступен только в демоверсии.',403)
         fac,group=None,None
         text=validate(obj.get('state'))
     elif request.path.endswith('/group'):
@@ -302,7 +302,7 @@ def update():
         changed=g.db.execute('UPDATE users SET state=?,faculty=?,grp=?,revision=revision+1 WHERE id=? AND revision=?',
                              (text,fac,group,row['id'],row['revision'])).rowcount
     if not changed:
-        raise Problem('Обновите страницу перед сохранением.',409)
+        raise Problem('Скопируй свои правки и обнови страницу, чтобы увидеть последние изменения.',409)
     if schedule or reset:
         return profile(user(), schedule)
     return jsonify(revision=row['revision']+1)

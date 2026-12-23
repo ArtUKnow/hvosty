@@ -121,7 +121,7 @@ function syncInvite() {
     return "";
   return `<aside class="sync-invite" role="status">
     <div><b>Задача сохранена в этом браузере</b>
-    <small>Создай аккаунт, чтобы видеть свои записи и на других устройствах.</small></div>
+    <small>Создай аккаунт, если хочешь открыть её на другом устройстве.</small></div>
     <button class="link" data-cloud="signup">Создать аккаунт</button>
     <button class="ib" data-cloud="later" aria-label="Скрыть предложение">${icon("X", 18)}</button>
   </aside>`;
@@ -145,16 +145,16 @@ async function requestApi(route, values) {
     if (!r.headers.get("content-type")?.includes("application/json"))
       throw Error(
         r.status === 429
-          ? "Слишком много попыток. Попробуйте через минуту."
-          : "Сервис временно недоступен. Попробуйте снова.",
+          ? "Слишком много попыток подряд. Подожди немного и попробуй ещё раз."
+          : "Сервер не отвечает. Попробуй ещё раз через пару минут.",
       );
     const obj = await r.json();
-    if (!r.ok) throw Error(obj.error || "Не удалось выполнить запрос.");
+    if (!r.ok) throw Error(obj.error || "Не получилось. Попробуй ещё раз.");
     return obj;
   } catch (e) {
     if (e.name === "AbortError" || e instanceof TypeError)
       throw Error(
-        "Связь с сервером прервалась. Проверьте интернет и повторите.",
+        "Связь прервалась. Проверь, есть ли интернет.",
       );
     throw e;
   } finally {
@@ -201,7 +201,7 @@ function syncNotice() {
     document.body.appendChild(area);
   }
   area.innerHTML = failed
-    ? "Изменения не сохранены. " +
+    ? "Изменения не сохранились. " +
       esc(failed) +
       ' <button data-cloud="retry">Повторить</button>'
     : "";
@@ -259,6 +259,7 @@ async function fillGroups(form) {
   const info = form.querySelector(".group-info"),
     submit = form.querySelector(".primary"),
     error = form.querySelector(".auth-error");
+  form.classList.remove("groups-unavailable");
   info.textContent = "Загружаем группы МАИ…";
   try {
     if (!groups) {
@@ -266,12 +267,27 @@ async function fillGroups(form) {
       groups = response.groups;
       info.textContent = response.warning || "";
     } else info.textContent = "";
-    if (!form.isConnected || !dialog.open) return;
+    if (!dialog.open) return;
     const unique = (arr, k) =>
       [...new Set(arr.map((x) => x[k]))].sort((a, b) =>
         a.localeCompare(b, "ru", { numeric: true }),
       );
     const matches = () => groups.filter((x) => x.fac === faculty.value);
+    const hint = form.querySelector(".group-hint");
+    const updateChoice = () => {
+      submit.disabled = !group.value;
+      const same = group.value && group.value === account.group;
+      submit.textContent = same ? "Обновить расписание" : "Загрузить расписание";
+      hint.textContent = !group.value
+        ? "Выбери институт и курс, чтобы найти свою группу."
+        : same
+          ? "Обнови расписание, если преподаватель перенёс пару или сменил аудиторию."
+          : account.group
+            ? "Расписание новой группы заменит прежнее, а твои задачи и личные пары останутся."
+            : data.lessons.length
+              ? "Пары из МАИ появятся рядом с теми, которые ты добавил сам."
+              : "Когда загрузишь расписание, на главной появятся пары твоей группы.";
+    };
     const showGroups = (current) => {
       selectOptions(
         group,
@@ -282,7 +298,7 @@ async function fillGroups(form) {
         "Выбери группу",
         current?.name,
       );
-      submit.disabled = !group.value;
+      updateChoice();
     };
     const showCourses = (current) => {
       selectOptions(
@@ -317,13 +333,13 @@ async function fillGroups(form) {
     };
     group.onchange = () => {
       error.textContent = "";
-      submit.disabled = !group.value;
+      updateChoice();
     };
   } catch (err) {
+    form.classList.add("groups-unavailable");
     info.innerHTML =
       esc(err.message) +
-      ' <button type="button" class="link" data-cloud="groups">Повторить</button>';
-    selectOptions(faculty, [], "Нет списка");
+      '<button type="button" class="secondary wide" data-cloud="groups">Загрузить группы ещё раз</button>';
   }
 }
 function entry(register = false) {
@@ -336,8 +352,8 @@ function entry(register = false) {
 
   $("main").innerHTML = `<section class="entry ${register ? "register" : ""}">
  <div class="entry-art"><div class="logo">${logo}хвосты</div>
- <div class="slogan">Ты в курсе,<br>что задали?</div>
- <span class="aside-note">я тоже нет</span>
+ <div class="slogan">А что нам<br>задали?</div>
+ <span class="aside-note">я опять не записал</span>
  <div class="friends"><img class="cat-friend" src="${images.nerd}" alt=""></div>
  <svg class="marks" viewBox="0 0 400 180" aria-hidden="true" stroke="#ffed78" fill="none" stroke-width="4" stroke-linecap="round"><path d="M45 87 28 81M51 71 38 55M67 65 64 48M324 33q-1-18 17-17t3 20q-6 4-6 9m-1 10v1"/></svg>
  </div>
@@ -347,11 +363,11 @@ function entry(register = false) {
  <p>${
    register
      ? hasRecords
-       ? "Твои задачи и расписание перенесутся в новый аккаунт."
-       : "Сохраняй задачи и расписание на всех устройствах."
+       ? "Когда создашь аккаунт, в него перейдут твои задачи, расписание и открытые мемы."
+       : "Когда войдёшь с другого устройства, твои задачи и пары будут на месте."
      : hasRecords
-       ? "Откроются данные аккаунта. Гостевые записи останутся в этом браузере."
-       : "Войди, чтобы открыть свои задачи и расписание."
+       ? "После входа ты увидишь задачи из аккаунта, а гостевые записи снова появятся, когда выйдешь из него в этом браузере."
+       : "Войди, чтобы увидеть свои задачи и расписание."
  }</p>
  <form data-cloud="${register ? "register" : "login"}">
  <label>Логин<input name="login" required autocomplete="username" minlength="3" maxlength="32" placeholder="${register ? "От 3 до 32 символов" : "Твой логин"}"></label>
@@ -370,7 +386,7 @@ async function initialize() {
     payload = await requestApi("me");
   } catch {
     openLocal();
-    toast("Нет связи с сервером. Открыты записи этого браузера.");
+    toast("Пока нет связи с сервером, видны только записи из этого браузера.");
     return;
   }
   if (payload.account && !payload.account.demo) return setProfile(payload);
@@ -386,7 +402,7 @@ async function initialize() {
       .catch(() => {
         if (account === current)
           account.warning =
-            "Не удалось обновить расписание. Показана сохранённая копия.";
+            "Расписание не обновилось, поэтому ты видишь последнюю сохранённую версию.";
       })
       .finally(() => {
         if (localMode && !dialog.open) render();
@@ -395,21 +411,22 @@ async function initialize() {
 }
 function settings() {
   show(`<h2>${localMode ? "Настройки" : esc(account.login)}</h2><div class="settings">
-  ${localMode ? "<small>Задачи и пары хранятся в этом браузере.</small>" : ""}
+  ${localMode ? "<small>Если очистишь данные браузера, гостевые записи пропадут.</small>" : ""}
   ${hosted ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}${account.group ? esc(account.group) + " · " + esc(account.faculty) : "Выбрать группу МАИ"}${icon("ChevronRight", 18)}</button>` : ""}
   <button class="account-row" data-a="sound" aria-pressed="${data.sound}">${icon(data.sound ? "Volume2" : "VolumeX")} Звук реакций · ${data.sound ? "вкл" : "выкл"}</button>
-  ${localMode ? `<button class="account-row" data-a="reset-demo">${icon("RotateCcw")}Сбросить демо</button>` : ""}
+  ${localMode ? `<button class="account-row" data-a="reset-demo">${icon("RotateCcw")}Очистить гостевые записи</button>` : ""}
   <small class="auth-error" role="alert"></small>
   ${localMode ? (hosted ? '<button class="secondary wide" data-cloud="signup">Создать аккаунт</button>' : "") : '<button class="secondary wide" data-cloud="exit">' + icon("LogOut", 18) + "Выйти</button>"}</div>`);
 }
 function chooseGroup() {
   show(`<h2>Расписание МАИ</h2><form data-cloud="group">
  ${picker()}
- <small>Личные пары и задачи сохранятся.</small>
+ <small class="group-hint" aria-live="polite"></small>
  ${account.updated ? "<small>Данные МАИ от " + new Date(account.updated * 1000).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}
  <small class="auth-error" role="alert"></small>
  <button class="primary" disabled>${account.group ? "Обновить расписание" : "Загрузить расписание"}</button>
- <a target="_blank" rel="noopener" class="link" href="https://mai.ru/education/studies/schedule/groups.php">Сайт МАИ ${icon("ArrowUpRight", 16)}</a></form>`);
+ ${!account.group && !data.lessons.length ? '<button type="button" class="link manual-pair" data-a="newpair">Добавить пару вручную</button>' : ""}
+ <a target="_blank" rel="noopener" class="link" href="https://mai.ru/education/studies/schedule/groups.php">Открыть сайт МАИ ${icon("ArrowUpRight", 16)}</a></form>`);
   fillGroups(dialog.querySelector("form"));
 }
 let busy = false;
@@ -419,8 +436,15 @@ async function handle(route, button, values = {}) {
   const area = button.closest("dialog,.entry")?.querySelector(".auth-error");
   if (area) area.textContent = "";
   const prev = button.innerHTML;
+  const manual = button.form?.querySelector(".manual-pair");
+  if (manual) manual.disabled = true;
   button.disabled = true;
-  button.textContent = "Секунду…";
+  button.textContent = {
+    group: "Загружаем расписание…",
+    login: "Входим…",
+    register: "Создаём аккаунт…",
+    logout: "Выходим…",
+  }[route];
   try {
     await currentSave;
     if (failed) throw Error(failed);
@@ -434,7 +458,7 @@ async function handle(route, button, values = {}) {
         weekView = false;
       }
       render();
-      toast("Расписание подключено · " + account.group);
+      toast(account.warning || "Расписание загружено · " + account.group);
       return;
     }
     if (route === "register") {
@@ -463,12 +487,13 @@ async function handle(route, button, values = {}) {
       }
     }
     setProfile(result);
-    if (route === "group") toast("Расписание подключено · " + account.group);
+    if (route === "group") toast(account.warning || "Расписание загружено · " + account.group);
   } catch (e) {
     if (area) area.textContent = e.message;
     else toast(e.message);
   } finally {
     busy = false;
+    if (manual) manual.disabled = false;
     button.disabled = false;
     button.innerHTML = prev;
   }

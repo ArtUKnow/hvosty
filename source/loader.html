@@ -80,7 +80,7 @@
     <button id="boot-retry" type="button" hidden>Попробовать ещё раз</button>
   </div>
 </div>
-<noscript><style>#boot{display:none}</style>Чтобы открыть «Хвосты», включите JavaScript.</noscript>
+<noscript><style>#boot{display:none}</style>Чтобы открыть «Хвосты», включи JavaScript в браузере.</noscript>
 <script>
   const boot = (() => {
     const screen = document.getElementById("boot");
@@ -95,7 +95,7 @@
       clearTimeout(timeout);
       console.error("Не удалось загрузить «Хвосты»", error);
       screen.className = "failed";
-      title.textContent = "Не загрузилось";
+      title.textContent = "Не удалось загрузить «Хвосты»";
       retry.hidden = false;
     }
     function received(value) {
@@ -105,7 +105,7 @@
       clearTimeout(timeout);
       timeout = setTimeout(() => {
         if (!ended) {
-          title.textContent = "Всё ещё загружаюсь…";
+          title.textContent = "Загрузка затянулась…";
           retry.hidden = false;
         }
       }, 15000);

@@ -437,3 +437,18 @@ form[data-cloud="group"] .primary:disabled {
     right: 7%;
   }
 }
+
+.group-hint:empty {
+  display: none;
+}
+form[data-cloud="group"] .link,
+.quiet-week .new-task {
+  min-height: 44px;
+}
+.quiet-week .new-task {
+  margin-top: 12px;
+}
+.groups-unavailable .choose-group > :not(.group-info),
+.groups-unavailable > .primary {
+  display: none;
+}

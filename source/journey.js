@@ -23,19 +23,22 @@ document.addEventListener("submit", (e) => {
   }
 });
 function emptyTasks() {
-  const late = filter === "late",
-    done = filter === "done";
-  const title = late
-    ? "Просрочек нет"
-    : done
-      ? "Здесь будут сданные задачи"
-      : finished().length
-        ? "Все хвосты закрыты"
-        : "Пока нет задач";
-  const tip =
-    (late || done) && pending().length
-      ? "Текущие задачи во вкладке «В работе»."
-      : "Нажми «Новая задача», чтобы сделать запись.";
+  let title = "Задач пока нет";
+  let tip = "Запиши, что нужно сдать и к какому сроку.";
+  if (filter === "late") {
+    title = "Просроченных задач нет";
+    tip = pending().length
+      ? "Ближайший срок можно посмотреть во вкладке «В работе»."
+      : data.tasks.length ? "Ты уже сдал все работы." : "Если срок пройдёт, а задача останется в работе, ты увидишь её здесь.";
+  } else if (filter === "done") {
+    title = "Сданных работ пока нет";
+    tip = pending().length
+      ? "Поставь галочку рядом с задачей во вкладке «В работе», и она появится здесь."
+      : "Как только отметишь первую работу сданной, она появится здесь.";
+  } else if (finished().length) {
+    title = "Все хвосты закрыты";
+    tip = "Если поставил галочку случайно, сними её во вкладке «Сданы».";
+  }
   return `<div class="empty"><b>${title}</b><small>${tip}</small></div>`;
 }
 function polishViews() {
@@ -158,20 +161,20 @@ function unlockHelp(k) {
         : k === "six" || k === "rest"
           ? ["nav:tasks", "К задачам"]
           : [taskAction, next ? "Открыть задачу" : "Новая задача"];
-  const note =
-    k === "six"
-      ? "Всего задач должно быть ровно семь. Сейчас сдано " +
-        finished().length +
-        " из " +
-        data.tasks.length +
-        "."
-      : k === "rest"
-        ? "Осталось в работе — " + pending().length + "."
-        : k === "panic"
-          ? "Перенеси одну и ту же задачу два раза."
-          : "";
+  const tip = {
+    six: `Мем откроется, когда в списке будет ровно семь задач, а галочки будут стоять у шести. Сейчас сдано ${finished().length} из ${data.tasks.length}.`,
+    rest: next ? `Когда отметишь все работы сданными, Кекс наконец выспится. В работе ещё ${pending().length}.`
+      : "Добавь задачу, а когда справишься с ней, отметь её сданной.",
+    panic: "Когда дважды перенесёшь срок одной и той же задачи, Кекс покажет, что он об этом думает.",
+    cry: "Перенеси задачу на день или открой её, когда до срока останется не больше 15 минут.",
+    peng: first ? "Открой первую пару дня, чтобы узнать, как Кекс пережил подъём."
+      : "Когда в расписании появятся занятия, открой первую пару дня.",
+    cool: next ? "Поставь галочку рядом с работой, которую уже сдал."
+      : "Добавь задачу, а когда сдашь работу, поставь галочку рядом с ней.",
+    tiger: "Загляни в итоги недели, и Кекс посчитает, сколько работ ты сдал.",
+  };
   show(
-    `<div class="locked-help">${icon("LockKeyhole", 26)}<h2>${art[k][0]}</h2><p>${art[k][1]}. ${note}</p><button class="primary wide">${label}${icon("ArrowRight", 18)}</button></div>`,
+    `<div class="locked-help">${icon("LockKeyhole", 26)}<h2>${art[k][0]}</h2><p>${tip[k] || art[k][1]}</p><button class="primary wide">${label}${icon("ArrowRight", 18)}</button></div>`,
   );
   dialog.querySelector(".locked-help button").onclick = () => {
     dialog.close();

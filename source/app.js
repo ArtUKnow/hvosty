@@ -88,17 +88,17 @@ const art = {
   ],
   panic: [
     "Да ты шуешь",
-    "Перенести задачу дважды",
-    "Я просто моргнул. Почему уже дедлайн?",
+    "Дважды перенести одну задачу",
+    "Когда я вчера проверял, до сдачи была ещё неделя.",
   ],
   six: [
     "СИКС СЕВЕН",
-    "Закрыть 6 из 7 задач",
+    "Сдать 6 задач из 7",
     "Когда сдал 6 из 7 и дальше уже жалко портить цифры",
   ],
   cool: [
     "Зачётный Кекс",
-    "Закрыть задачу",
+    "Отметить работу сданной",
     "Диплом ещё не выдали, а походка уже есть",
   ],
   tiger: [
@@ -109,17 +109,17 @@ const art = {
   peng: [
     "На первую пару",
     "Открыть первую пару дня",
-    "Я иду на первую пару. Остальные написали «мысленно с тобой»",
+    "Я иду на первую пару, а вся группа со мной. Мысленно.",
   ],
   cry: [
     "Можно. А зачем?",
-    "Отложить задачу",
+    "Перенести срок задачи",
     "Можно было начать месяц назад. А зачем?",
   ],
   rest: [
     "Хвостов нет",
-    "Закрыть все задачи",
-    "Все хвосты закрыты. Теперь можно спать.",
+    "Сдать все работы",
+    "Пока никто ничего не задал, я сплю.",
   ],
 };
 const pending = () =>
@@ -219,7 +219,7 @@ function taskHint() {
   return `<div class="task-hint">
       <div>
         <strong>Что задали?</strong>
-        <p>Запиши задание, пока помнишь детали.</p>
+        <p>${data.lessons.length ? "Открой пару, и я сам подставлю предмет." : hosted ? "Запиши название, а детали добавишь позже." : "Запиши, что сдавать и к какому сроку."}</p>
       </div>
       <div class="start-cat" aria-hidden="true">
         <svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.3">
@@ -281,7 +281,7 @@ const daily = (k) =>
   data.lessons
     .filter((t) => t.date === k)
     .sort((a, b) => a.time.localeCompare(b.time));
-const needsGroup = () => hosted && !account?.group;
+const needsGroup = () => hosted && !account?.group && !data.lessons.length;
 function weekStrip(date, showFreeDays) {
   const today = key(),
     start = weekStart(date);
@@ -409,8 +409,8 @@ function editSchedule() {
     .flatMap(daily)
     .filter((l) => !l.mai);
   const group =
-    hosted && account?.group
-      ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}<span>Сменить группу<small>${esc(account.group)}</small></span>${icon("ChevronRight", 18)}</button>`
+    hosted
+      ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}<span>${account?.group ? "Сменить группу<small>" + esc(account.group) + "</small>" : "Выбрать группу МАИ"}</span>${icon("ChevronRight", 18)}</button>`
       : "";
   const rows = personal
     .map(
@@ -439,14 +439,13 @@ function schedule() {
     ? blankAgenda()
     : `<div class="pairs">${dates.map(pairList).join("")}</div>`;
   let nearLink = "";
-  if (account?.group && !dates.some((k) => daily(k).length)) {
+  if (!blank && !dates.some((k) => daily(k).length)) {
     const days = data.lessons
-      .filter((l) => l.mai)
       .map((l) => l.date)
       .sort();
     const near = days.find((k) => k >= day) || days.at(-1);
     if (near && weekStart(near) !== weekStart(day))
-      nearLink = `<button class="link near" data-a="day:${near}">К занятиям · ${fmt(near)}</button>`;
+      nearLink = `<button class="link near" data-a="day:${near}">${near > day ? "Следующая пара" : "Прошлая пара"} · ${fmt(near)}</button>`;
   }
   return `<section class="card plan ${blank ? "start-plan" : ""}" aria-label="Расписание">
     ${heading(navDrawing("plan") + "Расписание", dateControls(day) + (blank ? "" : periodSwitch()))}
@@ -462,7 +461,7 @@ function progress() {
   if (!n)
     return (
       '<section class="progress no-tasks"><div class="line"><b>Мой прогресс</b>' +
-      '</div><small>Здесь появятся первые сдачи</small><img alt="" src="' +
+      '</div><small>Отметь работу сданной, и Кекс оставит здесь след.</small><img alt="" src="' +
       images.cool +
       '"></section>'
     );
@@ -486,22 +485,31 @@ function collection() {
         return `<button class="tile card" data-a="meme:${k}"><div class="photo ${k} ${open ? "" : "locked"}"><img src="${images[k]}" alt="">${open ? "" : icon("LockKeyhole", 25)}</div><div><b>${name}</b><small>${open ? "Открыть мем" : hint}</small></div></button>`;
       })
       .join("") +
-    '</div><p class="shelf-empty" hidden>Все мемы уже открыты.</p></section>'
+    '</div><p class="shelf-empty" hidden>Все восемь мемов уже в коллекции.</p></section>'
   );
 }
 function numbers() {
-  const start = shift(-6),
-    d = finished().filter((t) => t.done >= start && t.done <= key()).length;
-  return {
-    d,
-    count: pending().length,
-    caption:
-      "За 7 дней сдано: " +
-      d +
-      ". Осталось: " +
-      pending().length +
-      ". Вот такие дела, собачка.",
-  };
+  const start = shift(-6);
+  const d = finished().filter((t) => t.done >= start && t.done <= key()).length;
+  const count = pending().length;
+  let caption;
+  if (!data.tasks.length) caption = "Я уже подвёл итоги, хотя ещё ничего не начал.";
+  else if (!count)
+    caption = d
+      ? `За неделю сдано ${d}, а хвост остался только у меня.`
+      : "Хвостов нет, а я всё равно проверяю.";
+  else if (d)
+    caption = `За неделю сдано ${d}, а в списке ещё ${count}. Кто туда дописывает?`;
+  else caption = `В списке дел — ${count}. Пока работаю над собой.`;
+  return { d, count, caption };
+}
+function quietWeek(count) {
+  const tip = count
+    ? "Когда сдашь работу, поставь галочку рядом с ней в «Задачах», и она попадёт в итоги."
+    : data.tasks.length
+      ? "Все работы сданы, но за последние семь дней новых сдач не было."
+      : "Добавь первую задачу, а когда сдашь работу, отметь её галочкой. На графике появится день сдачи.";
+  return `<div class="quiet-week"><p>${tip}</p>${count ? "" : newTaskButton}</div>`;
 }
 function statistics() {
   const { d, caption, count } = numbers();
@@ -510,7 +518,7 @@ function statistics() {
     (_, i) => finished().filter((t) => t.done === shift(i - 6)).length,
   );
   const max = Math.max(1, ...totals);
-  return `<section class="card stats">${heading("За последние 7 дней")}<p>${fmt(shift(-6))} — ${fmt(key())}</p><div class="results"><strong>${d}</strong> сдано за неделю <span>В работе <b>${count}</b></span></div>${d ? "" : '<p class="quiet-week">За эти семь дней сдач не было. Отметь задачу сданной, и она появится здесь.</p>'}<div class="chart" ${d ? "" : "hidden"}>${Array.from(
+  return `<section class="card stats">${heading("За последние 7 дней")}<p>${fmt(shift(-6))} — ${fmt(key())}</p><div class="results"><strong>${d}</strong> сдано за неделю <span>В работе <b>${count}</b></span></div>${d ? "" : quietWeek(count)}<div class="chart" ${d ? "" : "hidden"}>${Array.from(
     { length: 7 },
     (_, i) => {
       const k = shift(i - 6),
@@ -545,7 +553,7 @@ function statistics() {
         "</button>",
     )
     .join("")}</div></section><section class="card report">
-<h2>Итоги недели</h2><img src="${images.tiger}" alt="Тигр делится новостями с собакой в аудитории"><p>${caption}</p><button class="primary" data-a="meme:tiger">Сделать мем ${icon("Share2", 18)}</button></section>`;
+<h2>Мем недели</h2><img src="${images.tiger}" alt="Тигр делится новостями с собакой в аудитории"><p>${caption}</p><button class="primary" data-a="meme:tiger">Сделать мем ${icon("Share2", 18)}</button></section>`;
 }
 function homeScreen() {
   return `<div class="grid home-grid">
@@ -558,7 +566,7 @@ function render() {
   header();
   $("main").innerHTML =
     (storageError
-      ? '<p role="alert">Браузер заблокировал сохранение. Изменения действуют до закрытия страницы.</p>'
+      ? '<p role="alert">Браузер не сохранил изменения. Скопируй важное, прежде чем закрыть или обновить страницу.</p>'
       : "") +
     (tab === "tasks" ? syncInvite() : "") +
     (tab === "home"
@@ -600,7 +608,7 @@ dialog.addEventListener("close", () => {
 function show(html) {
   $(".toast").classList.remove("visible");
   const source = dialog.open
-    ? dialog.querySelector(".pair-detail,.detail,.settings,.schedule-editor")
+    ? dialog.querySelector(".pair-detail,.detail,.settings,.schedule-editor,form[data-cloud=group]")
     : null;
   const content = document.createElement("template");
   content.innerHTML = html;
@@ -618,12 +626,14 @@ function show(html) {
         scroll: dialog.scrollTop,
       }
     : null;
-  const label = source?.matches(".schedule-editor")
+  const label = source?.matches("form[data-cloud=group]")
+    ? "К выбору группы"
+    : source?.matches(".schedule-editor")
     ? "К расписанию"
     : source?.matches(".pair-detail")
       ? "К паре"
       : source?.matches(".settings")
-        ? "В профиль"
+        ? "К настройкам"
         : "К задаче";
   const back =
     previousPanel && !confirm
@@ -660,7 +670,7 @@ function change(msg) {
   dialog.close();
   save();
   render();
-  if (msg) toast(msg);
+  if (msg && !storageError) toast(msg);
 }
 function tone(type) {
   if (!data.sound || !window.AudioContext) return;
@@ -700,7 +710,7 @@ function reaction(k, caption = "", action = "") {
     caption: caption || (k === "tiger" ? numbers().caption : art[k][2]),
   };
   show(
-    `<div class="reaction"><div class="photo ${k}"><img src="${images[k]}" alt="${art[k][0]}">${k === "six" ? "<em>6 &nbsp; 7</em>" : ""}</div><h2>${art[k][0]}</h2><small class="edit-hint">Нажми на подпись, чтобы изменить её</small><button class="caption" data-a="caption" title="Изменить подпись">${esc(currentMeme.caption)} ${icon("Pencil", 15)}</button>${action}<div class="actions"><button class="primary" data-a="download">${icon("Download", 18)}Сохранить PNG</button>${navigator.share ? btn("share", "Share2", "Поделиться", "ib pale") : ""}</div><small role="alert"></small></div>`,
+    `<div class="reaction"><div class="photo ${k}"><img src="${images[k]}" alt="${art[k][0]}">${k === "six" ? "<em>6 &nbsp; 7</em>" : ""}</div><h2>${art[k][0]}</h2><small class="edit-hint">Нажми на подпись, если хочешь её изменить.</small><button class="caption" data-a="caption" title="Изменить подпись">${esc(currentMeme.caption)} ${icon("Pencil", 15)}</button>${action}<div class="actions"><button class="primary" data-a="download">${icon("Download", 18)}Сохранить PNG</button>${navigator.share ? btn("share", "Share2", "Поделиться", "ib pale") : ""}</div><small role="alert"></small></div>`,
   );
 }
 async function exportMeme(share) {
@@ -806,10 +816,10 @@ function taskFields(t, subject, names) {
       "Задача",
       t?.title,
       "text",
-      'placeholder="Что нужно сдать?"',
+      'placeholder="Например, отчёт по оптике"',
     ) +
     `${t?.note ? "" : '<button type="button" class="add-description">' + icon("Plus", 16) + "Добавить описание</button>"}
-    <label class="description" ${t?.note ? "" : "hidden"}>Описание<textarea name="note" rows="3" maxlength="1500" placeholder="Что важно не забыть?">${esc(t?.note)}</textarea></label>
+    <label class="description" ${t?.note ? "" : "hidden"}>Описание<textarea name="note" rows="3" maxlength="1500" placeholder="Какие файлы приложить и куда их отправить?">${esc(t?.note)}</textarea></label>
     <div class="task-subject">
       <label for="subject-choice">Предмет</label>
       <div class="subject-choice">
@@ -839,7 +849,7 @@ function form(t, pair = false, subject = t?.subject || "") {
             "Предмет",
             subject,
             "text",
-            'list="subjects" autocomplete="off" placeholder="Введи предмет"',
+            'list="subjects" autocomplete="off" placeholder="Например, физика"',
           ) +
           '<datalist id="subjects">' +
           names.map((name) => `<option>${esc(name)}</option>`).join("") +
@@ -1014,7 +1024,7 @@ dialog.addEventListener("submit", (e) => {
   }
   if (pair && o.time >= o.end) {
     f.querySelector("[role=alert]").textContent =
-      "Пара должна закончиться позже, чем началась.";
+      "Укажи время окончания пары позже её начала.";
     return;
   }
   const old = a.find((x) => x.id === f.dataset.id);
@@ -1027,8 +1037,10 @@ dialog.addEventListener("submit", (e) => {
     day = o.date;
     weekView = false;
     tab = "home";
+  } else if (old && filter === "late" && mins(old) >= 0) {
+    filter = "todo";
   } else if (!old) {
-    if (tab === "memes") tab = "tasks";
+    if (tab !== "home") tab = "tasks";
     filter = "todo";
     selectedSubject = "";
     if (tab === "home" && !homeTasks().slice(0, 4).includes(a.at(-1)))
@@ -1038,12 +1050,16 @@ dialog.addEventListener("submit", (e) => {
     data.syncOffered = true;
     showInvite = true;
     change();
-    $(".active-tasks")?.scrollIntoView({ block: "nearest" });
+    $(".sync-invite")?.scrollIntoView({ block: "nearest" });
     return;
   }
   change(
-    old ? "Изменения сохранены" : pair ? "Пара добавлена" : "Задача добавлена",
+    old ? "Запись изменена" : pair ? "Пара добавлена" : "Задача добавлена",
   );
+  if (!old) {
+    const action = pair ? "pair" : "detail";
+    document.querySelector(`[data-a="${action}:${a.at(-1).id}"]`)?.scrollIntoView({block: "center"});
+  }
 });
 function complete(t) {
   showInvite = false;
@@ -1051,7 +1067,7 @@ function complete(t) {
     t.done = null;
     t.example = false;
     filter = "todo";
-    change("Задача снова в работе");
+    change("Задача вернулась в список «В работе»");
     return;
   }
   t.done = key();
@@ -1068,17 +1084,17 @@ function complete(t) {
         ? "panic"
         : "cool";
   const msg = all
-    ? "Всё сдано. А теперь я официально на чилле."
+    ? "Все работы сданы, а хвост остался только у меня."
     : six
-      ? "Сдано 6 из 7. Можно я побуду в этом моменте?"
+      ? "Уже шесть из семи. Подожди с седьмой, я сделаю скрин."
       : delta >= 0 && delta <= 1
-        ? "За минуту до дедлайна. Самый спокойный студент факультета."
+        ? "Пока я моргал, ты успел сдать работу за минуту до срока."
         : delta < 0
-          ? "Дедлайн прошёл, а мы остались. Задача закрыта."
+          ? "С опозданием, зато сдали. Из просроченных вычёркиваю."
           : [
-              "Лаба ушла. Знания, надеюсь, остались.",
-              "Препод ещё не знает, какой специалист выходит на рынок.",
-              "Сдано. Можно открывать холодильник в четвёртый раз.",
+              "Я бы тоже сдал работу, но у меня лапки.",
+              "Ты ставишь галочку, а я ловлю мышку.",
+              "Раз уж мы встали, давай заглянем в холодильник.",
             ][finished().length % 3];
   save();
   reaction(
@@ -1086,7 +1102,7 @@ function complete(t) {
     msg,
     '<button class="link" data-a="done:' +
       t.id +
-      '">Отменить отметку о сдаче</button>',
+      '">Вернуть в работу</button>',
   );
 }
 let taps = 0;
@@ -1172,10 +1188,10 @@ document.addEventListener("click", async (e) => {
     case "reset-demo":
       if (!localMode) return;
       confirmAction(
-        "Начать с нуля?",
-        "В этом браузере удалятся задачи, расписание и прогресс демо. Настройки вернутся к исходным. Записи в аккаунте сохранятся.",
+        "Удалить гостевые записи?",
+        "Из этого браузера исчезнут задачи, расписание и прогресс, а настройки вернутся к исходным. Записи в аккаунте останутся. Отменить удаление нельзя.",
         "confirm-reset-demo",
-        "Сбросить демо",
+        "Удалить записи",
       );
       return;
     case "confirm-reset-demo":
@@ -1212,10 +1228,10 @@ document.addEventListener("click", async (e) => {
       );
       toast(
         [
-          "Мур. А отчёт кто писать будет?",
-          "Я сделал титульник. Дальше ты.",
+          "Я бы помог с отчётом, но я на клавиатуре лежу.",
+          "Я уже вписал нас обоих на титульный лист.",
           "Меня в список авторов добавь.",
-          "Я вообще с другого факультета.",
+          "Если спросят, я здесь по обмену.",
         ][taps++ % 4],
       );
       return;
@@ -1248,28 +1264,29 @@ document.addEventListener("click", async (e) => {
       show(
         '<div class="detail"><img class="mini" src="' +
           images.cry +
-          '" alt=""><h2>Можно. А зачем?</h2><p>Перенести личный срок на ' +
+          '" alt=""><h2>Перенести задачу?</h2><p>Запланировать сдачу на ' +
           fmt(next) +
           " в " +
           t.time +
-          '? У преподавателя срок останется прежним.</p><div class="actions"><button class="secondary" data-a="back">Отмена</button><button class="primary" data-a="move:' +
+          '? В «Хвостах» дата изменится, а у преподавателя срок останется прежним.</p><div class="actions"><button class="secondary" data-a="back">Отмена</button><button class="primary" data-a="move:' +
           v +
           '">Перенести</button></div></div>',
       );
       return;
     }
     case "move":
-      t.moves++;
+      t.moves = (t.moves || 0) + 1;
+      if (filter === "late") filter = "todo";
       t.date = shift(1, t.date < key() ? key() : t.date);
       t.example = false;
-      unlock("cry");
-      save();
-      if (t.moves > 1)
+      if (!data.opened.includes("cry")) data.opened.push("cry");
+      if (t.moves > 1) {
+        save();
         reaction(
           "panic",
-          "Перенос № " + t.moves + ". Задача уже видела больше дат, чем я.",
+          `Новый срок в «Хвостах» — ${when(t.date).toLowerCase()}, ${t.time}. Хорошо, что я пишу карандашом.`,
         );
-      else change("Личный срок изменён · " + when(t.date) + " в " + t.time);
+      } else change("Новый срок в «Хвостах» · " + when(t.date) + " в " + t.time);
       return;
     case "remove":
     case "droppair":
@@ -1327,8 +1344,8 @@ document.addEventListener("click", async (e) => {
         if (error.name !== "AbortError")
           dialog.querySelector("[role=alert]").textContent =
             a === "share"
-              ? "Браузер не поддерживает отправку. Сохрани PNG."
-              : "Не удалось сохранить PNG.";
+              ? "Отправить мем не удалось. Сохрани картинку и отправь её из галереи."
+              : "Картинка не сохранилась. Попробуй скачать её ещё раз.";
       }
       return;
   }
