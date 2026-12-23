@@ -29,8 +29,8 @@ const { chromium } = require("playwright-core"),
       body = () => p.locator("body").innerText(),
       stored = () => p.evaluate(() => JSON.parse(localStorage["hvosty-v1"])),
       eq = assert.equal;
-    await p.goto("file://" + require("path").resolve("../outputs/Hvosty.html"));
-    await p.locator("[data-guide=skip]").click();
+    await p.goto("file://" + require("path").resolve("dist/offline.html"));
+    await require("./test-fixture.cjs")(p);
     await p.evaluate(() => document.fonts.ready);
     await shot("phone");
     await p.setViewportSize({ width: 1440, height: 1000 });
@@ -114,21 +114,12 @@ const { chromium } = require("playwright-core"),
     await c("sound");
     eq((await stored()).sound, true);
     await c("close");
-    await c("settings");
-    await c("clear");
-    await c("clearYes");
-    eq((await stored()).lessons.length, 1);
-    eq((await stored()).tasks.length, 4);
     await p.evaluate(() => localStorage.clear());
     await p.reload();
-    await p.locator("[data-guide=skip]").click();
-    await c("settings");
-    await c("clear");
-    await c("clearYes");
+    await p.waitForSelector(".first-visit");
     eq((await stored()).tasks.length, 0);
-    await c("settings");
-    await c("seed");
-    eq((await stored()).tasks.length, 7);
+    eq((await stored()).lessons.length, 0);
+    await require("./test-fixture.cjs")(p);
     for (const w of [320, 375, 390, 800, 820, 1024, 1440]) {
       await p.setViewportSize({ width: w, height: w > 1200 ? 1020 : 760 });
       for (const a of ["home", "plan", "memes", "tasks", "stats"]) {

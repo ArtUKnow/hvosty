@@ -7,8 +7,8 @@ const assert = require("node:assert/strict");
       viewport: { width: 320, height: 568 },
       reducedMotion: "reduce",
     });
-    await p.goto("file://" + require("path").resolve("../outputs/Hvosty.html"));
-    await p.locator("[data-guide=skip]").click();
+    await p.goto("file://" + require("path").resolve("dist/offline.html"));
+    await require("./test-fixture.cjs")(p);
     const examples = await p.evaluate(() => {
       const times = [
         "07:50",

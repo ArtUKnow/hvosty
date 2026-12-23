@@ -80,14 +80,12 @@
   filter: drop-shadow(2px 0 white) drop-shadow(-2px 0 white)
     drop-shadow(0 -3px white);
 }
-.dog-friend {
-  width: 63%;
-  left: -6%;
-  transform: rotate(-5deg);
-}
 .cat-friend {
-  width: 58%;
-  right: -5%;
+  width: 62%;
+  right: 19%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
   transform: rotate(5deg);
 }
 .entry .marks {
@@ -123,34 +121,9 @@
   border: 1.5px solid #dfe1ea;
 }
 .entry form button.primary,
-.demo-action,
 .wide {
   width: 100%;
   min-height: 50px;
-}
-.demo-action {
-  background: #ffdf67;
-  border-radius: 14px;
-  font-weight: 800;
-  font-size: 16px;
-}
-.demo-action:hover {
-  background: #ffdf40;
-}
-.entry .or {
-  margin: 22px 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.or:before,
-.or:after {
-  content: "";
-  background: var(--line);
-  height: 1px;
-  flex: 1;
 }
 .pass {
   position: relative;
@@ -166,18 +139,10 @@
   height: 44px;
   color: var(--muted);
 }
-.entry .swap,
-.local-action {
+.entry .swap {
   display: flex;
   width: 100%;
   margin: 12px auto 0;
-}
-.local-action {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .register .entry-panel {
   padding-block: 32px;
@@ -211,70 +176,8 @@
 }
 .course-group {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 12px;
-}
-.pets {
-  margin: 0;
-  padding: 0;
-  border: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  min-width: 0;
-}
-.pets legend {
-  padding: 0 0 7px;
-  font-size: 14px;
-  font-weight: 750;
-}
-.pets label {
-  position: relative;
-}
-.pets input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  height: 100%;
-  margin: 0;
-  cursor: pointer;
-  z-index: 1;
-}
-.pets label > span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border: 2px solid #e8e9f1;
-  border-radius: 17px;
-  overflow: hidden;
-  padding: 0 9px 0 4px;
-  min-height: 68px;
-  font-size: 15px;
-  font-weight: 800;
-  justify-content: space-between;
-}
-.pets img {
-  width: 46%;
-  align-self: end;
-  margin-bottom: -3px;
-}
-.pets .icon {
-  color: var(--blue);
-  visibility: hidden;
-}
-.pets input:checked + span {
-  background: #eef1ff;
-  color: #2538bf;
-  border-color: var(--blue);
-}
-.pets input:checked + span .icon {
-  visibility: visible;
-}
-.pets input:focus-visible + span {
-  outline: 3px solid orange;
-}
-.settings .pets {
-  margin: 18px 0;
 }
 .account-row {
   width: 100%;
@@ -310,22 +213,6 @@
 }
 .near {
   width: 100%;
-}
-.dog .pet img {
-  transform: scaleX(-1);
-}
-.dog .avatar img {
-  height: 92%;
-}
-.dog .progress img {
-  bottom: -12%;
-}
-.dog .pet {
-  right: 1%;
-  width: 44%;
-}
-.dog .pet:has(img) {
-  bottom: -4%;
 }
 #cloud-error:not(:empty) {
   position: fixed;
@@ -416,10 +303,15 @@ button:disabled {
     padding: 4px 8px;
   }
   .friends {
-    width: 57%;
+    width: 52%;
+    height: 95%;
     left: auto;
     right: 0;
     bottom: -6px;
+  }
+  .cat-friend {
+    width: 100%;
+    right: 0;
   }
   .entry .marks {
     width: 53%;
@@ -439,10 +331,6 @@ button:disabled {
   }
   .entry-panel form {
     gap: 13px;
-  }
-  .entry .or {
-    margin: 15px 0;
-    font-size: 12px;
   }
   .entry .swap {
     margin-top: 7px;
@@ -476,17 +364,6 @@ button:disabled {
   .pass button {
     top: 1px;
   }
-  .pets label > span {
-    min-height: 56px;
-    font-size: 14px;
-  }
-  .pets img {
-    width: 41%;
-  }
-  .dog .pet {
-    width: 45%;
-    right: 0;
-  }
   #cloud-error:not(:empty) {
     bottom: 90px;
   }
@@ -497,14 +374,6 @@ button:disabled {
   }
   .entry-art {
     padding-inline: 16px;
-  }
-  .pets label > span {
-    gap: 2px;
-    font-size: 13px;
-    padding-right: 4px;
-  }
-  .course-group {
-    grid-template-columns: 86px minmax(0, 1fr);
   }
   .tools {
     gap: 4px;
@@ -518,21 +387,91 @@ button:disabled {
     margin-top: 14px;
   }
 }
-.pets input:focus-visible + span {
-  outline-offset: 3px;
-}
 .entry input::placeholder {
   color: #707384;
-}
-.entry .entry-panel select:disabled {
-  opacity: 1;
-  color: #606675;
 }
 .account-row:focus-visible,
 .link:focus-visible {
   outline-offset: 0;
 }
-.dog .pet img {
-  filter: drop-shadow(3px 0 white) drop-shadow(-3px 0 white)
-    drop-shadow(0 -3px white);
+
+.group-match:empty,
+.group-results:empty,
+.auth-error:empty {
+  display: none;
+}
+.group-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.group-divider::before,
+.group-divider::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.group-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+  max-height: 160px;
+  overflow: auto;
+  padding: 3px;
+}
+.group-results button {
+  background: var(--tint-blue);
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 750;
+  border-radius: 10px;
+  min-height: 44px;
+}
+.group-results button:hover {
+  background: #d7e4ff;
+}
+.choose-group input {
+  min-height: 48px;
+}
+.choose-group select {
+  padding-inline: 10px;
+}
+form[data-cloud="group"] .primary:disabled {
+  cursor: default;
+}
+
+@media (min-width: 761px) {
+  .entry-art {
+    min-height: 570px;
+  }
+  .entry .marks {
+    bottom: 13%;
+  }
+  .entry .friends {
+    height: 47%;
+    bottom: -12px;
+  }
+  .entry .aside-note {
+    margin-left: 3%;
+    margin-top: 12px;
+  }
+  .entry .slogan {
+    margin-top: 30px;
+    font-size: clamp(28px, 3.3vw, 42px);
+  }
+}
+@media (min-width: 761px) and (max-width: 970px) {
+  .entry .slogan {
+    font-size: 28px;
+  }
+  .entry .friends {
+    height: 51%;
+  }
+  .entry .cat-friend {
+    width: 86%;
+    right: 7%;
+  }
 }

@@ -2,138 +2,100 @@ const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const url = process.argv[2] || "http://127.0.0.1:18548/";
-const account = "tester_" + crypto.randomBytes(8).toString("hex"),
+const login = "tester_" + crypto.randomBytes(8).toString("hex"),
   password = crypto.randomBytes(18).toString("hex");
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
+  const errors = [];
   try {
-    const errors = [];
-    const page = async () => {
-      const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-      p.setDefaultTimeout(16000);
-      p.on("pageerror", (err) => errors.push(err.message));
-      await p.goto(url, { timeout: 35000 });
-      await p.locator("#boot").waitFor({ state: "detached" });
-      return p;
+    const open = async () => {
+      const page = await b.newPage({
+        viewport: { width: 390, height: 844 },
+        reducedMotion: "reduce",
+      });
+      page.on("pageerror", (err) => errors.push(err.message));
+      page.setDefaultTimeout(12000);
+      await page.goto(url);
+      await page.waitForSelector("main:not([inert]) .first-visit");
+      return page;
     };
-    const p = await page(),
-      c = (a) =>
-        p
-          .locator('[data-cloud="' + a + '"]')
-          .first()
-          .click(),
-      a = (s) =>
-        p
-          .locator('[data-a="' + s + '"]')
-          .first()
-          .click(),
-      f = (k, v) => p.locator('[name="' + k + '"]').fill(v),
-      submit = () => p.locator("form .primary").click(),
-      sync = async () => {
-        await p.waitForFunction(() => !saving);
-        assert.equal(await p.evaluate(() => failed), null);
-      },
-      shot = async (name) => {
-        await p.waitForTimeout(260);
-        await p.screenshot({ path: name + ".png" });
-      };
-    const choose = async () => {
-      await p.selectOption("[name=faculty]", { label: "Институт №3" });
-      await p.selectOption("[name=course]", { label: "3" });
-      await p.selectOption("[name=group]", { label: "М3О-309БВ-24" });
+    const p = await open();
+    const submit = () => p.click("form .primary");
+    const credentials = async () => {
+      await p.fill("[name=login]", login);
+      await p.fill("[name=password]", password);
+      await submit();
     };
-    await c("demo");
-    await p.locator("[data-guide=skip]").click();
-    await p.locator(".avatar").waitFor();
-    const q = await page();
-    await q.locator("[data-cloud=demo]").click();
-    await q.locator("[data-guide=skip]").click();
-    await q.locator(".avatar").waitFor();
-    assert.notEqual(
-      await q.evaluate(() => account.uid),
-      await p.evaluate(() => account.uid),
-    );
-    await a("settings");
-    await p.check("input[value=dog]");
-    await a("close");
-    await sync();
-    await p.locator(".tick").first().click();
-    await a("close");
-    await sync();
-    await p.reload({ timeout: 30000 });
-    await p.locator("body.dog .avatar").waitFor();
-    assert.equal(await p.evaluate(() => finished().length), 4);
-    assert.equal(await q.evaluate(() => finished().length), 3);
-    await a("nav:plan");
-    await c("pick");
-    await choose();
+    const logout = async () => {
+      await p.click(".avatar");
+      await p.click("[data-cloud=exit]");
+      await p.waitForSelector(".sign-in");
+    };
+    const add = async (title) => {
+      await p.click("[data-a=add]");
+      await p.fill("[name=title]", title);
+      await p.fill("[name=subject]", "Физика");
+      await submit();
+    };
+    assert.equal(await p.locator("[data-a=newpair]").count(), 0);
+    await p.click('[data-a="nav:plan"]');
+    await p.click('[data-a="week:7"]');
+    const chosenDate = await p.evaluate(() => day);
+    await p.click(".group-link");
+    await p.fill("[name=searchGroup]", "M8O 407B 23");
     await submit();
-    await p.locator(".group-link", { hasText: "М3О-309БВ-24" }).waitFor();
-    await shot("mai-plan");
-    const n = await p.evaluate(() => data.lessons.filter((l) => l.mai).length);
-    console.log("MAI", n);
-    assert(n > 0);
-    if (!(await p.locator(".lesson").count())) await p.locator(".near").click();
-    await p.locator(".lesson").first().click();
-    await p.locator(".from-mai").waitFor();
-    await shot("mai-pair");
-    await a("close");
-    await sync();
-    await a("settings");
-    await c("reset");
-    await c("resetOK");
-    await p.locator("[data-guide=skip]").click();
-    await p.locator(".banner").waitFor();
-    assert.equal(await p.evaluate(() => finished().length), 3);
-    await a("settings");
-    await c("exit");
-    await p.locator(".entry").waitFor();
-    await q.locator(".avatar").click();
-    await q.locator("[data-cloud=exit]").click();
-    await q.locator(".entry").waitFor();
-    console.log("demo isolation, persistence, refresh, reset, logout OK");
-    if (process.argv[3] !== "demo") {
-      await c("signup");
-      await choose();
-      await p.check("input[value=dog]");
-      await shot("register-mai");
-      await f("login", account);
-      await f("password", password);
-      await submit();
-      await p.locator("[data-guide=next]").click();
-      await p.locator("body.dog .avatar").waitFor();
-      assert.equal(await p.evaluate(() => data.tasks.length), 0);
-      assert.equal(await p.evaluate(() => data.lessons.length), n);
-      await p.locator(".banner [data-a=add]").click();
-      await f("title", "Прототип к защите");
-      await f("subject", "Дизайн интерфейсов");
-      await submit();
-      await sync();
-      await a("settings");
-      await c("exit");
-      await p.locator(".entry").waitFor();
-      await f("login", account);
-      await f("password", password);
-      await submit();
-      await p.locator("body.dog .avatar").waitFor();
-      assert.equal(
-        await p.locator(".hero-task").first().innerText(),
-        "Прототип к защите",
-      );
-      await a("settings");
-      await p.check("input[value=cat]");
-      await a("close");
-      await sync();
-      await p.reload({ timeout: 30000 });
-      await p.locator(".avatar").waitFor();
-      assert.equal(await p.evaluate(() => data.pet), "cat");
-      await a("settings");
-      await c("exit");
-      await p.locator(".entry").waitFor();
-      console.log("registered account login, timetable, task, pet OK");
-    }
+    await p.locator(".group-link", { hasText: "М8О-407Б-23" }).waitFor();
+    assert.equal(await p.evaluate(() => day), chosenDate);
+    await p.click("[data-a=newpair]");
+    assert.equal(await p.inputValue("dialog [name=date]"), chosenDate);
+    await p.fill("[name=subject]", "Математика");
+    await p.fill("[name=room]", "Личная пара");
+    await submit();
+    await p.click('[data-a="nav:home"]');
+    await add("Задание до регистрации");
+    await p.waitForSelector(".sync-invite");
+    await p.click(".lead-done");
+    await p.click("dialog .cross");
+    const before = await p.evaluate(() => personalState());
+    const maiCount = await p.evaluate(
+      () => data.lessons.filter((l) => l.mai).length,
+    );
+    assert(maiCount > 0);
+    assert.equal(before.lessons.length, 1);
+    assert(before.tasks[0].done);
+    await p.click(".sign-in");
+    await p.click(".swap");
+    await credentials();
+    await p.waitForSelector(".avatar");
+    assert.deepEqual(await p.evaluate(() => personalState()), before);
+    assert.equal(await p.evaluate(() => data.lessons.length), maiCount + 1);
+    assert.equal(await p.evaluate(() => account.group), "М8О-407Б-23");
+    await logout();
+    await p.waitForSelector(".first-visit");
+    const q = await open();
+    await add("Запись гостя");
+    await p.click(".sync-invite [data-cloud=signup]");
+    await credentials();
+    await p.waitForSelector(".auth-error:not(:empty)");
+    await p.click(".auth-back");
+    assert.equal(await p.innerText(".hero-task"), "Запись гостя");
+    await p.click(".sign-in");
+    await credentials();
+    await p.waitForSelector(".avatar");
+    assert.deepEqual(await p.evaluate(() => personalState()), before);
+    await add("Задание аккаунта");
+    await p.waitForFunction(() => !saving);
+    assert.equal(await p.evaluate(() => failed), null);
+    await p.reload();
+    await p.waitForSelector(".avatar");
+    assert.equal(await p.innerText(".hero-task"), "Задание аккаунта");
+    assert.equal(await q.evaluate(() => data.tasks.length), 0);
+    await logout();
+    assert.equal(await p.innerText(".hero-task"), "Запись гостя");
     assert.deepEqual(errors, []);
-    console.log("PASS");
+    console.log(
+      "PASS guest, MAI, registration, transfer, duplicate login, account isolation, persistence, logout",
+    );
   } finally {
     await b.close();
   }

@@ -4,7 +4,7 @@ const fs = require("fs"),
 const { chromium } = require("playwright-core");
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
-  const buf = fs.readFileSync("../outputs/Hvosty.html");
+  const buf = fs.readFileSync("dist/offline.html");
   const server = http.createServer((req, res) => {
     if (req.url === "/favicon.ico") return res.writeHead(204).end();
     if (req.url === "/broken")
@@ -68,8 +68,8 @@ const { chromium } = require("playwright-core");
         );
         await p.screenshot({ path: "loader-" + width + ".png" });
         await p.locator("#boot").waitFor({ state: "detached", timeout: 8500 });
-        await p.locator("[data-guide=skip]").click();
-        await p.locator(".tick").first().click();
+        await p.locator("main:not([inert]) .home-grid").waitFor();
+        await p.locator("[data-a=add]").click();
         await p.locator("dialog[open] .cross").click();
         assert.deepEqual(err, []);
         await p.close();
@@ -82,11 +82,11 @@ const { chromium } = require("playwright-core");
       r.fulfill({ contentType: "text/html", body: buf }),
     );
     await p.locator("#boot-retry").click();
-    await p.locator("[data-guide=skip]").click();
-    await p.locator("main:not([inert]) .banner").waitFor({ timeout: 4000 });
+    await p.locator("main:not([inert]) .home-grid").waitFor();
+    await p.locator("main:not([inert]) .start-tasks").waitFor({ timeout: 4000 });
     const time = Date.now();
     await p.goto(url + "/fast");
-    await p.locator("main:not([inert]) .banner").waitFor({ timeout: 3000 });
+    await p.locator("main:not([inert]) .start-tasks").waitFor({ timeout: 3000 });
     console.log("Retry OK. Fast render in ms:", Date.now() - time);
   } finally {
     server.close();

@@ -2,7 +2,7 @@ const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const url =
   process.argv[2] ||
-  "file://" + require("path").resolve("../outputs/Hvosty.html");
+  "file://" + require("path").resolve("dist/offline.html");
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
   try {
@@ -11,7 +11,7 @@ const url =
     p.on("pageerror", (e) => errors.push(e.message));
     p.setDefaultTimeout(4000);
     await p.goto(url, { timeout: 30000 });
-    await p.locator("[data-guide=skip]").click();
+    await require("./test-fixture.cjs")(p);
     await p.locator("main:not([inert])").waitFor();
     const open = async (i) => {
       await p.locator(".lesson").nth(i).click();

@@ -171,8 +171,9 @@ def start(row,schedule=None):
 
 
 def validate(obj):
-    if not isinstance(obj,dict) or obj.get('pet') not in ('cat','dog'):
-        raise Problem('Выберите героя.')
+    if not isinstance(obj,dict):
+        raise Problem('Некорректные данные.')
+    obj['pet'] = 'cat'
     if not isinstance(obj.get('opened'),list) or not all(k in ('nerd','panic','six','cool','tiger','peng','cry','rest') for k in obj['opened']):
         raise Problem('Не удалось сохранить коллекцию.')
     for table in ('tasks','lessons'):
@@ -193,6 +194,12 @@ def validate(obj):
 def groups():
     items,ts,warning=mai()
     return jsonify(groups=items,updated=ts,warning=warning)
+
+
+@app.post('/api/schedule')
+def guest_schedule():
+    fac,group,(lessons,updated,warning) = group_data(request.json)
+    return jsonify(faculty=fac,group=group,lessons=lessons,updated=updated,warning=warning)
 
 
 @app.get('/api/me')
@@ -222,8 +229,12 @@ def credentials():
 @app.post('/api/register')
 def register():
     login,password=credentials()
-    fac,group,schedule=group_data(request.json)
-    state=validate(dict(tasks=[],lessons=[],demo=False,sound=False,pet=request.json.get('pet'),opened=['nerd']))
+    # Create the account and its guest records together. Imported classes stay separate.
+    initial = request.json.get('state', dict(tasks=[],lessons=[],sound=False,opened=['nerd']))
+    state = validate(initial)
+    fac = group = schedule = None
+    if request.json.get('group'):
+        fac,group,schedule = group_data(request.json)
     hashed=generate_password_hash(password,method='scrypt')
     try:
         with g.db:

@@ -3,7 +3,7 @@ const fs = require("fs"),
 const read = (f) => fs.readFileSync(f, "utf8"),
   encode = (f) => fs.readFileSync(f).toString("base64");
 const names =
-  "Eye EyeOff Dog LogOut RefreshCw ArrowUpRight ArrowRight ArrowLeft Home House ListTodo CalendarDays Images ChartNoAxesColumn Trophy Volume2 VolumeX Plus X Check ChevronRight ChevronLeft Clock3 MapPin Trash2 Pencil NotebookPen Database CodeXml Shapes Calculator Languages Palette BookOpen Coffee Timer CirclePlay CheckCheck PawPrint RotateCcw AlarmClock Download Share2 Flame Cat Sparkles Image LockKeyhole Send GraduationCap Settings2 CalendarCheck2 BellRing Undo2 Hourglass CircleHelp ListChecks CircleCheck LibraryBig Archive Minus FileText Smile PartyPopper CalendarPlus Pause Play RotateCw Copy Zap Star BadgeCheck".split(
+  "Eye EyeOff LogIn LogOut RefreshCw ArrowUpRight ArrowRight ArrowLeft Home House ListTodo CalendarDays Images ChartNoAxesColumn Trophy Volume2 VolumeX Plus X Check ChevronRight ChevronLeft Clock3 MapPin Trash2 Pencil NotebookPen Database CodeXml Shapes Calculator Languages Palette BookOpen Coffee Timer CirclePlay CheckCheck PawPrint RotateCcw AlarmClock Download Share2 Flame Cat Sparkles Image LockKeyhole Send GraduationCap Settings CalendarCheck2 BellRing Undo2 Hourglass CircleHelp ListChecks CircleCheck LibraryBig Archive Minus FileText Smile PartyPopper CalendarPlus Pause Play RotateCw Copy Zap Star BadgeCheck".split(
     " ",
   );
 const sprites = names
@@ -56,12 +56,19 @@ for (const family of ["manrope", "unbounded"])
         : "U+0400-052F,U+2116,U+20BD") +
       "}";
   }
+// Keep the unused Max illustrations in assets, outside the page payload.
+const reserved = new Set(
+  ["max", "shock", "paws", "grad", "alarm", "latte", "lunch", "sunset"].map(
+    (name) => name + ".webp",
+  ),
+);
 const imgs = {};
-for (const f of fs.readdirSync("assets").filter((f) => f.endsWith(".webp")))
+for (const f of fs
+  .readdirSync("assets")
+  .filter((f) => f.endsWith(".webp") && !reserved.has(f)))
   imgs[f.split(".")[0]] = "data:image/webp;base64," + encode("assets/" + f);
 const loader = read("loader.html")
   .replace("__TITLE_FONT__", encode("boot-title.woff2"))
-  .replace("__DOG__", "data:image/webp;base64," + encode("loading-dog.webp"))
   .replace("__KITTEN__", "data:image/webp;base64," + encode("loading.webp"))
   .replace(
     "__SPINNER__",
@@ -121,13 +128,14 @@ const credits = [
 ]
   .map((k) => read("node_modules/" + k + "/LICENSE"))
   .join("\n");
-fs.mkdirSync("../outputs", { recursive: true });
-fs.writeFileSync(
-  "../outputs/Hvosty.html",
-  html + "\n<!--\n" + credits + "\n-->",
-);
+const offline = html + "\n<!--\n" + credits + "\n-->";
 fs.mkdirSync("dist", { recursive: true });
-const offline = fs.readFileSync("../outputs/Hvosty.html", "utf8");
+if (process.argv.includes("--local")) {
+  fs.writeFileSync("dist/offline.html", offline);
+} else {
+  fs.mkdirSync("../outputs", { recursive: true });
+  fs.writeFileSync("../outputs/Hvosty.html", offline);
+}
 fs.writeFileSync(
   "dist/index.html",
   offline.replace("const hosted=false;", "const hosted=true;"),

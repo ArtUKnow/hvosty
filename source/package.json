@@ -10,6 +10,6 @@
   },
   "scripts": {
     "build": "node build.cjs",
-    "test": "node flows.cjs"
+    "test": "node build.cjs --local && node flows.cjs"
   }
 }

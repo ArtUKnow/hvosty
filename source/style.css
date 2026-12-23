@@ -197,6 +197,8 @@ main {
   background-color: #1746ba;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60'%3E%3Cpath d='M9 15q10-9 20 0t20 0M89 14q10 9 20 0t20 0M48 45q10 9 20 0t20 0M128 46q10-9 20 0t20 0M-32 46q10-9 20 0t20 0' fill='none' stroke='white' stroke-opacity='.12' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   background-size: 160px 60px;
+}
+.banner {
   color: white;
   min-height: 296px;
   display: flex;
@@ -462,19 +464,21 @@ h1 {
   color: var(--ink);
   font-size: 17px;
 }
-.days .chosen {
+.days .today {
   background: var(--blue);
   color: white;
 }
-.chosen b {
+.days .today b {
   color: white;
 }
-.today b {
+.backday {
+  min-height: 44px;
+  font-weight: 800;
   color: var(--blue);
 }
-.backday {
-  display: flex;
-  margin: auto;
+.backday:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 .pairs {
   margin-top: 17px;
@@ -546,9 +550,6 @@ h1 {
 }
 .single .plan {
   padding: 28px 34px;
-}
-.single .lesson {
-  border-bottom: 1px solid var(--line);
 }
 .filters {
   gap: 8px;
@@ -819,7 +820,7 @@ textarea {
 }
 @media (hover: hover) {
   nav button:hover,
-  .days button:not(.chosen):hover,
+  .days button:not(.today):hover,
   .ib:hover,
   .secondary:hover,
   .filters button:hover {

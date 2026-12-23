@@ -23,7 +23,8 @@ const baseline = process.argv[4];
       const click = (sel) => p.locator(sel).first().click(),
         a = (x) => click('[data-a="' + x + '"]'),
         g = (x) => click('[data-guide="' + x + '"]'),
-        c = (x) => click('[data-cloud="' + x + '"]');
+        c = (x) =>
+          click((x === "pick" ? "dialog " : "") + '[data-cloud="' + x + '"]');
       const shot = async (n) => {
         if (output && !old) {
           await p.waitForTimeout(140);
@@ -55,11 +56,14 @@ const baseline = process.argv[4];
         if (!old) assert.deepEqual(duplicates, [], name);
       };
       await p.goto(url, { timeout: 45000 });
-      await c("demo");
-      await g("next");
-      await g("next");
-      await survey("step3");
-      await g("next");
+      if (old) {
+        await c("demo");
+        await g("next");
+        await g("next");
+        await survey("step3");
+        await g("next");
+      } else await require("./test-fixture.cjs")(p);
+      await p.waitForSelector(".banner");
       await survey("home390");
       await shot("home390");
       await p.setViewportSize({ width: 1440, height: 940 });
@@ -124,8 +128,7 @@ const baseline = process.argv[4];
       if (!old) {
         await c("pick");
         await a("back");
-        await c("reset");
-        await a("back");
+
         assert.equal(await p.locator(".settings").count(), 1);
         await a("close");
         await a("nav:memes");
@@ -143,8 +146,8 @@ const baseline = process.argv[4];
         assert.equal(await p.locator('[data-a="add"]').count(), 1);
         await a("settings");
       }
-      await c("exit");
-      await p.waitForSelector(".entry");
+      if (old) await c("exit");
+      else await a("close");
       await p.close();
     }
     if (baseline) await run(true);

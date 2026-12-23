@@ -1,17 +1,3 @@
-const originals = { ...images };
-const baseArt = { ...art };
-const dogSwap = {
-  nerd: "max",
-  panic: "shock",
-  six: "paws",
-  cool: "grad",
-  wake: "alarm",
-  coffee: "latte",
-  pasta: "lunch",
-  escape: "sunset",
-  cry: "latte",
-  rest: "sunset",
-};
 let account = null,
   revision = 0,
   groups = null,
@@ -19,26 +5,6 @@ let account = null,
   saving = 0,
   failed = null,
   localMode = !hosted;
-function selectArt() {
-  const dog = data.pet === "dog";
-  document.body.classList.toggle("dog", dog);
-  if (document.body.dataset.pet !== data.pet) {
-    document.body.dataset.pet = data.pet;
-    try {
-      localStorage.setItem("hvosty-loader", data.pet);
-    } catch (e) {
-      console.warn("Не удалось запомнить персонажа заставки", e);
-    }
-  }
-  for (const [name, alt] of Object.entries(dogSwap))
-    images[name] = originals[dog ? alt : name];
-  art.cool = dog
-    ? ["Зачётный пёс", baseArt.cool[1], "Хороший мальчик закрыл плохой долг."]
-    : baseArt.cool;
-  art.rest = dog
-    ? ["Макс, иди гулять", baseArt.rest[1], "Всё сдал. Макс, иди гулять."]
-    : baseArt.rest;
-}
 function sticker(i) {
   const parts = [
     '<ellipse cx="16" cy="8" rx="11" ry="5" fill="#bea3ff"/><path d="M5 8v16c0 6 22 6 22 0V8c0 6-22 6-22 0Z" fill="#9670ef"/><path d="M5 16c0 6 22 6 22 0M10 15v2m11-2v2"/><path stroke="white" d="M10 24h3"/>',
@@ -63,42 +29,95 @@ function readLocal() {
     return null;
   }
 }
-function setProfile(payload) {
+function setProfile(payload, initialTab = "home") {
   account = payload.account;
   shelfMode = "all";
   selectedSubject = "";
   revision = payload.revision;
   data = payload.state;
+  data.pet = "cat";
   data.lessons.push(...payload.lessons);
   localMode = false;
+  storageError = false;
+  showInvite = false;
   failed = null;
   document.body.classList.remove("signed-out");
-  tab = "home";
+  if (tab !== "plan" || initialTab !== "plan") day = key();
+  tab = initialTab;
   filter = "todo";
-  day = key();
   reactionIndex.clear();
-  if (!data.introDone && !guide) {
-    startGuide(account.demo ? 1 : 3);
-    return;
-  }
   render();
   window.scrollTo(0, 0);
 }
-function openLocal() {
+let showInvite = false;
+
+function personalState() {
+  const { tasks, lessons, pet, sound, opened } = data;
+  return { tasks, lessons: lessons.filter((l) => !l.mai), pet, sound, opened };
+}
+
+function openLocal(previousDemo) {
   localMode = true;
-  account = null;
-  data = readLocal() || fresh();
-  data.pet ??= "cat";
+  showInvite = false;
+  storageError = false;
+  const saved = readLocal();
+  data = saved || blankPlanner();
+  // Retain personal edits from the former temporary profile, never its samples.
+  if (!saved && previousDemo?.account?.demo) {
+    const { faculty, group, updated, warning } = previousDemo.account;
+    data = previousDemo.state;
+    data.schedule = { faculty, group, updated, warning };
+    data.lessons.push(...previousDemo.lessons);
+  }
+  if (data.demo || (previousDemo?.account?.demo && !saved)) {
+    data.tasks = data.tasks.filter((t) => !t.example);
+    data.lessons = data.lessons.filter((l) => !l.example);
+    data.opened = data.opened.filter(
+      (k) => k !== "cool" || data.tasks.some((t) => t.done),
+    );
+    delete data.demo;
+  }
+  data.pet = "cat";
+  account = hosted ? (data.schedule ??= {}) : null;
   document.body.classList.remove("signed-out");
   tab = "home";
+  shelfMode = "all";
+  selectedSubject = "";
   day = key();
   filter = "todo";
+  reactionIndex.clear();
   if (!storageError) save();
-  if (!data.introDone && !hosted) {
-    startGuide(1);
-    return;
-  }
   render();
+  window.scrollTo(0, 0);
+}
+
+let scheduleRequest = 0;
+async function loadGuestSchedule({ faculty, group }) {
+  const requestId = ++scheduleRequest;
+  const previous = account;
+  const { lessons, ...info } = await requestApi("schedule", { faculty, group });
+  if (!localMode || previous !== account || requestId !== scheduleRequest)
+    return;
+  data.lessons = data.lessons.filter((l) => !l.mai).concat(lessons);
+  account = data.schedule = info;
+  save();
+}
+
+function syncInvite() {
+  if (
+    !localMode ||
+    !hosted ||
+    !showInvite ||
+    !data.tasks.length ||
+    storageError
+  )
+    return "";
+  return `<aside class="sync-invite" role="status">
+    <div><b>Задача сохранена в этом браузере</b>
+    <small>Создай аккаунт, чтобы видеть свои записи и на других устройствах.</small></div>
+    <button class="link" data-cloud="signup">Создать аккаунт</button>
+    <button class="ib" data-cloud="later" aria-label="Скрыть предложение">${icon("X", 18)}</button>
+  </aside>`;
 }
 async function requestApi(route, values) {
   const ctrl = new AbortController(),
@@ -145,9 +164,7 @@ function save() {
     }
     return;
   }
-  const snapshot = JSON.parse(
-    JSON.stringify({ ...data, lessons: data.lessons.filter((l) => !l.mai) }),
-  );
+  const snapshot = structuredClone(personalState());
   const uid = account.uid;
   saving++;
   currentSave = currentSave
@@ -188,52 +205,73 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
   }
 });
-function petPicker(current = "cat") {
-  return (
-    '<fieldset class="pets"><legend>Кто с тобой учится?</legend>' +
-    [
-      ["cat", "nerd", petNames.cat],
-      ["dog", "max", petNames.dog],
-    ]
-      .map(
-        ([value, k, name]) =>
-          `<label><input type="radio" name="pet" value="${value}" ${value === current ? "checked" : ""}><span><img src="${originals[k]}" alt="">${name}${icon("CircleCheck", 18)}</span></label>`,
-      )
-      .join("") +
-    "</fieldset>"
-  );
-}
 function picker() {
-  return '<div class="choose-group"><label>Институт<select name="faculty" required disabled><option value="">Загружаем институты…</option></select></label><div class="course-group"><label>Курс<select name="course" required disabled></select></label><label>Группа<select name="group" required disabled></select></label></div><small class="group-info"></small></div>';
+  return `<div class="choose-group">
+    <label>Номер группы<input name="searchGroup" type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Введи номер группы" disabled></label>
+    <div class="group-results"></div>
+    <small class="group-match" role="status"></small>
+    <div class="group-divider">или выбери из списка</div>
+    <div class="course-group">
+      <label>Институт<select name="faculty" required disabled><option value="">Загрузка…</option></select></label>
+      <label>Курс<select name="course" required disabled><option value="">Курс</option></select></label>
+    </div>
+    <label>Группа<select name="group" required disabled><option value="">Выбери группу</option></select></label>
+    <small class="group-info" role="status"></small>
+  </div>`;
 }
-function selectOptions(sel, names, placeholder, current) {
+// Resolve only against the published catalogue. The year alone doesn't determine the course.
+function groupKey(name) {
+  const latin = {
+    M: "М",
+    O: "О",
+    B: "Б",
+    A: "А",
+    C: "С",
+    K: "К",
+    P: "Р",
+    T: "Т",
+    X: "Х",
+    E: "Е",
+    V: "В",
+  };
+  return name
+    .toUpperCase()
+    .replace(/[\s\-‐‑–—]/g, "")
+    .replace(/[A-Z]/g, (c) => latin[c] || c);
+}
+function selectOptions(
+  sel,
+  names,
+  placeholder,
+  current,
+  label = (value) => value,
+) {
   sel.replaceChildren(new Option(placeholder, ""));
-  names.forEach((t) => sel.add(new Option(t, t)));
+  for (const name of names) sel.add(new Option(label(name), name));
   sel.disabled = !names.length;
   if (names.includes(current)) sel.value = current;
 }
 async function fillGroups(form) {
-  const { faculty, course, group } = form.elements,
-    info = form.querySelector(".group-info");
+  const { faculty, course, group, searchGroup } = form.elements;
+  const info = form.querySelector(".group-info"),
+    results = form.querySelector(".group-results"),
+    status = form.querySelector(".group-match"),
+    submit = form.querySelector(".primary"),
+    error = form.querySelector(".auth-error");
+  info.textContent = "Загружаем группы МАИ…";
   try {
     if (!groups) {
       const response = await requestApi("groups");
       groups = response.groups;
-      if (response.warning) info.textContent = response.warning;
-    }
-    if (!form.isConnected) return;
+      info.textContent = response.warning || "";
+    } else info.textContent = "";
+    if (!form.isConnected || !dialog.open) return;
     const unique = (arr, k) =>
       [...new Set(arr.map((x) => x[k]))].sort((a, b) =>
         a.localeCompare(b, "ru", { numeric: true }),
       );
-    selectOptions(
-      faculty,
-      unique(groups, "fac"),
-      "Выбери институт",
-      account?.faculty,
-    );
     const matches = () => groups.filter((x) => x.fac === faculty.value);
-    function chooseCourse() {
+    const showGroups = (current) => {
       selectOptions(
         group,
         unique(
@@ -241,21 +279,106 @@ async function fillGroups(form) {
           "name",
         ),
         "Выбери группу",
-        account?.group,
+        current?.name,
       );
-    }
-    function chooseFaculty() {
+      submit.disabled = !group.value;
+    };
+    const showCourses = (current) => {
       selectOptions(
         course,
         unique(matches(), "course"),
         "Курс",
-        matches().find((x) => x.name === account?.group)?.course,
+        current?.course,
       );
-      chooseCourse();
+      showGroups(current);
+    };
+    const showSelection = (current) => {
+      faculty.value = current?.fac || "";
+      showCourses(current);
+    };
+    const clearSearch = () => {
+      searchGroup.value = "";
+      results.replaceChildren();
+      status.textContent = "";
+      error.textContent = "";
+    };
+    selectOptions(faculty, unique(groups, "fac"), "Институт", null, (name) =>
+      name.replace(/^Институт №/, ""),
+    );
+    faculty.onchange = () => {
+      clearSearch();
+      showCourses();
+    };
+    course.onchange = () => {
+      clearSearch();
+      showGroups();
+    };
+    group.onchange = () => {
+      clearSearch();
+      submit.disabled = !group.value;
+    };
+    function selectMatch(item) {
+      clearSearch();
+      searchGroup.value = item.name;
+      showSelection(item);
+      status.textContent = item.fac + " · " + item.course + " курс";
     }
-    faculty.onchange = chooseFaculty;
-    course.onchange = chooseCourse;
-    chooseFaculty();
+    function search() {
+      const query = groupKey(searchGroup.value);
+      results.replaceChildren();
+      status.textContent = "";
+      error.textContent = "";
+      showSelection();
+      if (!query) return;
+      const found = groups.filter((x) => groupKey(x.name).includes(query));
+      // A Cyrillic В is sometimes entered for the Latin B in 407B.
+      const exact = found.filter((x) => groupKey(x.name) === query);
+      if (!found.length && /\dВ\d{2}$/.test(query)) {
+        const alternative = query.replace(/В(\d{2})$/, "Б$1");
+        found.push(...groups.filter((x) => groupKey(x.name) === alternative));
+      }
+      if (exact.length === 1) {
+        showSelection(exact[0]);
+        status.textContent =
+          exact[0].name +
+          " · " +
+          exact[0].fac +
+          " · " +
+          exact[0].course +
+          " курс";
+        return;
+      }
+      status.textContent = !found.length
+        ? "Такой группы нет в списке МАИ. Проверь номер или выбери из списка."
+        : found.length > 40
+          ? "Найдено групп: " +
+            found.length +
+            ". Уточни номер или выбери из списка."
+          : "Выбери свою группу";
+      for (const item of found.slice(0, 40)) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = item.name;
+        option.onclick = () => {
+          selectMatch(item);
+          submit.focus();
+        };
+        results.append(option);
+      }
+    }
+    searchGroup.disabled = false;
+    searchGroup.oninput = search;
+    const preset = new URLSearchParams(location.search).get("group");
+    if (account.group)
+      showSelection(
+        groups.find(
+          (x) => x.name === account.group && x.fac === account.faculty,
+        ),
+      );
+    else if (preset) {
+      searchGroup.value = preset;
+      search();
+    } else showSelection();
   } catch (err) {
     info.innerHTML =
       esc(err.message) +
@@ -263,72 +386,85 @@ async function fillGroups(form) {
     selectOptions(faculty, [], "Нет списка");
   }
 }
-function entry(register = false, notice = "") {
-  data = null;
-  account = null;
+function entry(register = false) {
+  showInvite = false;
+  dialog.close();
+  $(".toast").classList.remove("visible");
+  const hasRecords = data.tasks.length || data.lessons.length || account.group;
   document.body.classList.add("signed-out");
   $("header").innerHTML = "";
-  const hasLocal = readLocal();
+
   $("main").innerHTML = `<section class="entry ${register ? "register" : ""}">
  <div class="entry-art"><div class="logo">${logo}хвосты</div>
  <div class="slogan">Ты в курсе,<br>что задали?</div>
  <span class="aside-note">я тоже нет</span>
- <div class="friends"><img class="dog-friend" src="${originals.max}" alt=""><img class="cat-friend" src="${originals.nerd}" alt=""></div>
+ <div class="friends"><img class="cat-friend" src="${images.nerd}" alt=""></div>
  <svg class="marks" viewBox="0 0 400 180" aria-hidden="true" stroke="#ffed78" fill="none" stroke-width="4" stroke-linecap="round"><path d="M45 87 28 81M51 71 38 55M67 65 64 48M324 33q-1-18 17-17t3 20q-6 4-6 9m-1 10v1"/></svg>
  </div>
  <div class="entry-panel">
+ <button class="link auth-back" data-cloud="back">${icon("ArrowLeft", 18)} Назад</button>
  <h1>${register ? "Регистрация" : "Вход"}</h1>
- <p>${register ? "Придумай свой логин и пароль для «Хвостов»." : "Расписание МАИ, задания и мемы."}</p>
- ${
-   !register
-     ? `<button data-cloud="demo" class="demo-action">${icon("PawPrint", 21)} Войти в демо ${icon("ArrowUpRight", 20)}</button><small class="demohint">Без регистрации · Примеры можно сбросить</small>
- <div class="or">или войди по логину</div>`
-     : ""
- }
+ <p>${
+   register
+     ? hasRecords
+       ? "Твои задачи и расписание перенесутся в новый аккаунт."
+       : "Сохраняй задачи и расписание на всех устройствах."
+     : hasRecords
+       ? "Откроются данные аккаунта. Гостевые записи останутся в этом браузере."
+       : "Войди, чтобы открыть свои задачи и расписание."
+ }</p>
  <form data-cloud="${register ? "register" : "login"}">
  <label>Логин<input name="login" required autocomplete="username" minlength="3" maxlength="32" placeholder="${register ? "От 3 до 32 символов" : "Твой логин"}"></label>
  <label>Пароль<div class="pass"><input name="password" type="password" required autocomplete="${register ? "new" : "current"}-password" minlength="8" maxlength="128" placeholder="${register ? "От 8 символов" : "Твой пароль"}"><button type="button" data-cloud="eye" aria-label="Показать пароль">${icon("Eye", 19)}</button></div></label>
- ${register ? picker() + petPicker() : ""}
- <small class="auth-error" role="alert">${esc(notice)}</small>
+ <small class="auth-error" role="alert"></small>
  <button class="primary" type="submit">${register ? "Создать аккаунт" : "Войти"} ${icon("ArrowRight", 18)}</button>
  </form>
  <button class="link swap" data-cloud="${register ? "enter" : "signup"}">${register ? "Уже есть аккаунт? Войти" : "Зарегистрироваться"}</button>
- ${hasLocal && !register ? '<button class="local-action" data-cloud="local">Открыть мои данные на этом устройстве</button>' : ""}
  </div></section>`;
-  if (register) fillGroups($(".entry form"));
   window.scrollTo(0, 0);
 }
 async function initialize() {
-  if (!hosted || location.protocol === "file:") {
+  if (!hosted || location.protocol === "file:") return openLocal();
+  let payload;
+  try {
+    payload = await requestApi("me");
+  } catch {
     openLocal();
+    toast("Нет связи с сервером. Открыты записи этого браузера.");
     return;
   }
-  try {
-    const payload = await requestApi("me");
-    if (payload.account) setProfile(payload);
-    else entry();
-  } catch (e) {
-    entry(false, e.message);
+  if (payload.account && !payload.account.demo) return setProfile(payload);
+  openLocal(payload);
+  // Cached classes are immediately usable, even if MAI is unreachable.
+  if (account.group && Date.now() / 1000 - (account.updated || 0) > 21600) {
+    const current = account;
+    loadGuestSchedule(current)
+      .catch(() => {
+        if (account === current)
+          account.warning =
+            "Не удалось обновить расписание. Показана сохранённая копия.";
+      })
+      .finally(() => {
+        if (localMode && !dialog.open) render();
+      });
   }
 }
 function personalize() {
   polishViews();
   const plan = $(".plan");
-  if (plan && account && tab === "plan") {
+  if (plan && account?.group) {
     const meta = document.createElement("button");
     meta.className = "group-link";
     meta.dataset.cloud = "pick";
     meta.innerHTML =
-      icon("GraduationCap", 17) +
-      (account.group ? esc(account.group) : "Подключить расписание МАИ") +
-      icon("ChevronRight", 15);
-    plan.querySelector(".line").after(meta);
+      icon("GraduationCap", 17) + esc(account.group) + icon("ChevronRight", 15);
+    plan.querySelector(".line, .days").after(meta);
     if (account.warning)
       meta.insertAdjacentHTML(
         "afterend",
         '<small role="alert">' + esc(account.warning) + "</small>",
       );
-    if (account.group && tab === "plan") {
+    if (tab === "plan") {
       const dates = data.lessons
         .filter((l) => l.mai)
         .map((l) => l.date)
@@ -355,38 +491,20 @@ function personalize() {
   }
 }
 function settings() {
-  if (localMode) {
-    offlineSettings();
-    addReplay();
-    dialog
-      .querySelector(".settings")
-      .insertAdjacentHTML("afterbegin", petPicker(data.pet));
-    if (hosted)
-      dialog
-        .querySelector(".settings")
-        .insertAdjacentHTML(
-          "beforeend",
-          '<button class="secondary wide" data-cloud="exit">К экрану входа</button>',
-        );
-    return;
-  }
-  show(`<h2>${account.demo ? "Демо-аккаунт" : esc(account.login)}</h2><div class="settings">
- ${account.demo ? "<small>У тебя своя копия демо. При выходе или через сутки она исчезнет.</small>" : ""}
- ${petPicker(data.pet)}
- <button class="account-row" data-cloud="pick">${icon("GraduationCap")}${account.group ? esc(account.group) + " · " + esc(account.faculty) : "Подключить расписание МАИ"}${icon("ChevronRight", 18)}</button>
- <button class="account-row" data-a="sound" aria-pressed="${data.sound}">${icon(data.sound ? "Volume2" : "VolumeX")} Звук реакций · ${data.sound ? "вкл" : "выкл"}</button>
- ${account.demo ? '<button class="account-row" data-cloud="reset">' + icon("RotateCcw") + "Сбросить демо</button>" : ""}
- <small class="auth-error" role="alert"></small>
- <button class="secondary wide" data-cloud="exit">${icon("LogOut", 18)}Выйти</button></div>`);
-  addReplay();
+  show(`<h2>${localMode ? "Настройки" : esc(account.login)}</h2><div class="settings">
+  ${localMode ? "<small>Задачи и пары хранятся в этом браузере.</small>" : ""}
+  ${hosted ? `<button class="account-row" data-cloud="pick">${icon("GraduationCap")}${account.group ? esc(account.group) + " · " + esc(account.faculty) : "Выбрать группу МАИ"}${icon("ChevronRight", 18)}</button>` : ""}
+  <button class="account-row" data-a="sound" aria-pressed="${data.sound}">${icon(data.sound ? "Volume2" : "VolumeX")} Звук реакций · ${data.sound ? "вкл" : "выкл"}</button>
+  <small class="auth-error" role="alert"></small>
+  ${localMode ? (hosted ? '<button class="secondary wide" data-cloud="signup">Создать аккаунт</button>' : "") : '<button class="secondary wide" data-cloud="exit">' + icon("LogOut", 18) + "Выйти</button>"}</div>`);
 }
 function chooseGroup() {
   show(`<h2>Расписание МАИ</h2><form data-cloud="group">
  ${picker()}
- <small>${account.group ? "Личные пары и задания останутся. Обновляется только расписание МАИ." : "Расписание группы заменит примеры пар. Твои записи останутся."}</small>
+ <small>Личные пары и задачи сохранятся.</small>
  ${account.updated ? "<small>Данные МАИ от " + new Date(account.updated * 1000).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}
  <small class="auth-error" role="alert"></small>
- <button class="primary">${account.group ? "Обновить расписание" : "Подключить группу"}</button>
+ <button class="primary" disabled>${account.group ? "Обновить расписание" : "Загрузить расписание"}</button>
  <a target="_blank" rel="noopener" class="link" href="https://mai.ru/education/studies/schedule/groups.php">Сайт МАИ ${icon("ArrowUpRight", 16)}</a></form>`);
   fillGroups(dialog.querySelector("form"));
 }
@@ -402,21 +520,43 @@ async function handle(route, button, values = {}) {
   try {
     await currentSave;
     if (failed) throw Error(failed);
-    if (route === "demo") values = { state: { ...fresh(), pet: "cat" } };
-    if (route === "group" || route === "reset")
+    if (route === "group" && localMode) {
+      showInvite = false;
+      await loadGuestSchedule(values);
+      dialog.close();
+      if (tab !== "plan") day = key();
+      if (tab !== "home") tab = "plan";
+      render();
+      toast("Расписание подключено · " + account.group);
+      return;
+    }
+    if (route === "register") {
+      values.state = personalState();
+      if (account.group)
+        Object.assign(values, {
+          group: account.group,
+          faculty: account.faculty,
+        });
+    }
+    if (route === "group")
       Object.assign(values, { uid: account.uid, revision });
     const result = await requestApi(route, values);
     dialog.close();
     if (route === "logout") {
-      entry();
+      openLocal();
       return;
     }
-    setProfile(result);
-    if (route === "group") {
-      tab = "plan";
-      render();
-      toast("Расписание подключено · " + account.group);
+    if (route === "register") {
+      // Only clear the version successfully transferred, never another tab's edits.
+      try {
+        if (localStorage.getItem(storage) === JSON.stringify(data))
+          localStorage.removeItem(storage);
+      } catch {
+        /* Storage is disabled. The account is already saved. */
+      }
     }
+    setProfile(result, route === "group" && tab !== "home" ? "plan" : "home");
+    if (route === "group") toast("Расписание подключено · " + account.group);
   } catch (e) {
     if (area) area.textContent = e.message;
     else toast(e.message);
@@ -426,13 +566,6 @@ async function handle(route, button, values = {}) {
     button.innerHTML = prev;
   }
 }
-document.addEventListener("change", (e) => {
-  if (e.target.matches("dialog input[name=pet]")) {
-    data.pet = e.target.value;
-    save();
-    render();
-  }
-});
 document.addEventListener("submit", (e) => {
   const f = e.target;
   if (!["login", "register", "group"].includes(f.dataset.cloud)) return;
@@ -442,14 +575,21 @@ document.addEventListener("submit", (e) => {
     f.querySelector(".auth-error").textContent = "Выбери группу МАИ.";
     return;
   }
+  delete values.searchGroup;
   handle(f.dataset.cloud, f.querySelector(".primary"), values);
 });
 document.addEventListener("click", (e) => {
   const button = e.target.closest("button[data-cloud]");
   if (!button || busy) return;
   switch (button.dataset.cloud) {
-    case "demo":
-      handle("demo", button);
+    case "back":
+      document.body.classList.remove("signed-out");
+      render();
+      $(".sign-in")?.focus({ preventScroll: true });
+      break;
+    case "later":
+      showInvite = false;
+      button.closest(".sync-invite").remove();
       break;
     case "signup":
       entry(true);
@@ -474,31 +614,15 @@ document.addEventListener("click", (e) => {
       );
       break;
     }
-    case "local":
-      openLocal();
-      break;
     case "pick":
       chooseGroup();
       break;
-    case "reset":
-      show(
-        '<h2>Начать заново?</h2><p>Задания и пары демо вернутся к исходным. Личные аккаунты не изменятся.</p><small class="auth-error" role="alert"></small><div class="actions"><button class="secondary" data-a="back">Отмена</button><button class="primary danger" data-cloud="resetOK">Сбросить демо</button></div>',
-      );
-      break;
-    case "resetOK":
-      handle("reset", button, { state: { ...fresh(), pet: data.pet } });
-      break;
     case "exit":
-      if (localMode) {
-        dialog.close();
-        entry();
-      } else handle("logout", button);
+      handle("logout", button);
       break;
   }
 });
 function navDrawing(k) {
-  if (k === "memes" && data.pet === "dog")
-    return '<svg class="icon" viewBox="0 0 24 24" width="21" height="21" stroke="#212237" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7" fill="none"><path fill="#df965e" d="M4 13 3 2l6 4q3-1 6 0l6-4-1 11q0 8-8 8t-8-8Z"/><path d="M8 10v1m8-1v1M9 15h6l-3 3Z" fill="#212237"/></svg>';
   const symbols = {
     home: '<path d="M3 9 12 2l9 7v11H3Z" fill="#abb8ff"/><path d="M8 11v2m8-2v2m-6 3q2 2 4 0"/>',
     tasks:

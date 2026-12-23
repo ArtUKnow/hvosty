@@ -84,9 +84,6 @@
 <script>
   const boot = (() => {
     const screen = document.getElementById("boot");
-    try {
-      if(localStorage.getItem('hvosty-loader')==='dog')screen.dataset.pet='dog';
-    } catch (e) { console.warn('Нет доступа к настройке заставки',e); }
     const bar = document.getElementById("boot-progress");
     const retry = document.getElementById("boot-retry");
     const title = document.getElementById("boot-title");
@@ -120,7 +117,7 @@
       started = true;
       try {
         await initialization;
-        if (!document.querySelector("main .banner, main .entry, main .walk")) throw new Error("Нет главного экрана");
+        if (!document.querySelector("main .home-grid")) throw new Error("Нет главного экрана");
         const visibleImages = [...document.querySelectorAll("header img,main img")];
         await Promise.all([document.fonts.ready, ...visibleImages.map(img => img.decode())]);
         if (ended) return;
@@ -137,5 +134,3 @@
   })();
 </script>
 <style>#boot-fur{background-image:url("__KITTEN__")}</style>
-
-<style>#boot[data-pet="dog"] #boot-fur{background-image:url("__DOG__")}#boot[data-pet="dog"] #boot-spinner{left:54%;top:16%;width:13%}</style>
